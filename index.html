@@ -19,6 +19,7 @@
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
       --cyan: #38bdf8;
+      --tubi: #facc15;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --ok: #22c55e;
@@ -73,7 +74,7 @@
 
     .url-bar {
       display: flex;
-      flex: 1 1 260px;
+      flex: 1 1 240px;
       gap: 8px;
     }
 
@@ -93,7 +94,7 @@
 
     .url-bar input { flex: 1; }
 
-    button, .btn-file {
+    button, .btn-file, .btn-tubi {
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--text);
@@ -106,12 +107,23 @@
       align-items: center;
       gap: 6px;
       white-space: nowrap;
+      text-decoration: none;
       transition: background 0.15s, border-color 0.15s;
     }
 
     button:hover, .btn-file:hover {
       background: var(--hover);
       border-color: #3d4f7a;
+    }
+
+    .btn-tubi {
+      background: rgba(250, 204, 21, 0.14);
+      border-color: rgba(250, 204, 21, 0.5);
+      color: var(--tubi);
+    }
+
+    .btn-tubi:hover {
+      background: rgba(250, 204, 21, 0.25);
     }
 
     button.primary {
@@ -418,6 +430,16 @@
       font-weight: 700;
     }
 
+    .badge-tubi {
+      font-size: 0.65rem;
+      background: rgba(250, 204, 21, 0.22);
+      color: #facc15;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-weight: 700;
+    }
+
     .fav-btn {
       background: transparent;
       border: none;
@@ -455,13 +477,14 @@
     </div>
 
     <select id="presetSelect" class="preset-select" title="Escolher pacote de canais públicos">
-      <option value="COMBO" selected>📺 Pacote Completo (Brasil + Português + Ao Vivo)</option>
+      <option value="COMBO" selected>📺 Pacote Completo (Brasil + Tubi + Ao Vivo)</option>
+      <option value="TUBI_ONLY">🍿 Tubi TV Grátis (Canais & Filmes Ao Vivo)</option>
       <option value="YT_ONLY">▶️ Canais Oficiais Ao Vivo (YouTube)</option>
       <option value="https://iptv-org.github.io/iptv/countries/br.m3u">🇧🇷 Apenas Brasil (.m3u)</option>
       <option value="https://iptv-org.github.io/iptv/languages/por.m3u">🗣️ Em Português (Geral)</option>
+      <option value="https://iptv-org.github.io/iptv/categories/movies.m3u">🎬 Filmes Públicos (Mundial)</option>
       <option value="https://iptv-org.github.io/iptv/categories/news.m3u">📰 Notícias (Mundial)</option>
       <option value="https://iptv-org.github.io/iptv/categories/sports.m3u">⚽ Esportes (Mundial)</option>
-      <option value="https://iptv-org.github.io/iptv/categories/movies.m3u">🎬 Filmes Públicos (Mundial)</option>
       <option value="ALL_COMBO">🌐 Todas as Listas Combinadas</option>
     </select>
 
@@ -469,12 +492,16 @@
       <input
         type="text"
         id="urlInput"
-        value="https://iptv-org.github.io/iptv/countries/br.m3u"
+        value="https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/tubi_all.m3u"
         placeholder="Ou cole outro link (.m3u8, .m3u, YouTube)..."
         required
       />
       <button type="submit" class="primary">Carregar</button>
     </form>
+
+    <a href="https://tubitv.com/movies" target="_blank" rel="noopener noreferrer" class="btn-tubi" title="Abrir catálogo gratuito oficial do Tubi">
+      🍿 Tubi Web
+    </a>
 
     <label class="btn-file" title="Carregar lista .m3u, .m3u8 ou vídeo local">
       📂 Arquivo
@@ -495,7 +522,7 @@
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowfullscreen
         ></iframe>
-        <div class="osd-badge" id="osdBadge">Carregando pacote completo de canais abertos...</div>
+        <div class="osd-badge" id="osdBadge">Carregando canais públicos e Tubi TV...</div>
         <div class="stats-panel" id="statsPanel"></div>
         <div class="drop-overlay">Solte a lista .M3U, .M3U8 ou vídeo aqui</div>
       </div>
@@ -554,7 +581,7 @@
 
     <aside class="sidebar">
       <div class="sidebar-header">
-        <input type="text" id="searchInput" placeholder="Buscar canal na lista..." />
+        <input type="text" id="searchInput" placeholder="Buscar canal ou filme (ex: Tubi, Movies)..." />
         <div class="filter-row">
           <select id="categorySelect">
             <option value="ALL">Todas as categorias</option>
@@ -570,7 +597,7 @@
 
       <div class="channel-list" id="channelList">
         <div class="empty-list">
-          Baixando listas de canais públicos...
+          Baixando listas de canais públicos e Tubi...
         </div>
       </div>
     </aside>
@@ -579,13 +606,13 @@
   <script>
     const PAGE_SIZE = 120;
 
-    // Proxies CORS públicos de contingência para canais bloqueados no navegador ou links HTTP em HTTPS
     const CORS_PROXIES = [
       "https://corsproxy.io/?url=",
       "https://api.allorigins.win/raw?url="
     ];
 
     const PRESET_URLS = {
+      TUBI: "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/tubi_all.m3u",
       BR: "https://iptv-org.github.io/iptv/countries/br.m3u",
       POR: "https://iptv-org.github.io/iptv/languages/por.m3u",
       NEWS: "https://iptv-org.github.io/iptv/categories/news.m3u",
@@ -593,7 +620,6 @@
       MOVIES: "https://iptv-org.github.io/iptv/categories/movies.m3u"
     };
 
-    // Transmissões oficiais abertas 24h no YouTube (funcionam sem bloqueio de CORS)
     const OFFICIAL_YT_CHANNELS = [
       {
         name: "Record News (Ao Vivo)",
@@ -698,7 +724,7 @@
 
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
         const swCode = `
-          const CACHE_NAME = "tv-cmtech-v5";
+          const CACHE_NAME = "tv-cmtech-v6";
           self.addEventListener("install", (e) => {
             e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(["./"]).catch(() => {})));
             self.skipWaiting();
@@ -857,6 +883,9 @@
     }
 
     function diagnoseHint(url) {
+      if (/tubi\.video/i.test(url)) {
+        return "Canal Tubi com bloqueio regional (Geo-block) ou sessão expirada.";
+      }
       if (/^(rtsp|rtmp):\/\//i.test(url)) {
         return "Protocolo RTSP/RTMP não roda direto no navegador.";
       }
@@ -914,7 +943,6 @@
         startLevel: -1,
         xhrSetup: function (xhr, reqUrl) {
           xhr.withCredentials = false;
-          // Se o proxy estiver ativo, garante que sub-playlists e segmentos .ts também passem pelo proxy
           if (useProxy && reqUrl && !reqUrl.startsWith(CORS_PROXIES[activeProxyIdx]) && /^https?:\/\//i.test(reqUrl)) {
             xhr.open("GET", buildProxiedUrl(reqUrl, activeProxyIdx), true);
           }
@@ -948,7 +976,6 @@
             return;
           }
 
-          // Tenta automaticamente os proxies CORS antes de desistir
           if (proxyAttemptIndex + 1 < CORS_PROXIES.length && !sourceUrl.startsWith("blob:")) {
             proxyAttemptIndex++;
             setStatus(`Contornando bloqueio CORS/HTTP (Proxy ${proxyAttemptIndex + 1}/${CORS_PROXIES.length})...`);
@@ -976,7 +1003,6 @@
       setStatus(`Sintonizando ${title}...`);
       persistSession();
 
-      // Verifica se é canal/link do YouTube Live
       const ytEmbed = extractYoutubeEmbedUrl(url);
       if (ytEmbed) {
         destroyHls();
@@ -995,7 +1021,6 @@
 
       const isDirectFile = /\.(mp4|webm|ogg|mp3|wav|m4v)($|\?)/i.test(url) || url.startsWith("blob:");
 
-      // Se a página está em HTTPS e o canal é HTTP, inicia já pelo Proxy 0 para evitar Mixed Content
       const startsWithInsecureHttp = location.protocol === "https:" && /^http:\/\//i.test(url);
       if (startsWithInsecureHttp) {
         proxyAttemptIndex = 0;
@@ -1170,11 +1195,14 @@
         }
 
         const isYt = ch.url.startsWith("yt:");
-        const ytTag = isYt ? `<span class="badge-yt">AO VIVO</span>` : "";
+        const isTubi = /tubi/i.test(ch.group) || /tubi\.video/i.test(ch.url);
+        let badgeTag = "";
+        if (isYt) badgeTag = `<span class="badge-yt">AO VIVO</span>`;
+        else if (isTubi) badgeTag = `<span class="badge-tubi">TUBI</span>`;
 
         const info = document.createElement("div");
         info.className = "ch-info";
-        info.innerHTML = `<div class="ch-name" title="${ch.name}">${ch.name}${ytTag}</div><div class="ch-group">${ch.group}</div>`;
+        info.innerHTML = `<div class="ch-name" title="${ch.name}">${ch.name}${badgeTag}</div><div class="ch-group">${ch.group}</div>`;
 
         const favBtn = document.createElement("button");
         favBtn.type = "button";
@@ -1216,10 +1244,17 @@
     }
 
     async function fetchAndParseList(url, prefix = "") {
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const text = await resp.text();
-      return parseM3UContent(text, prefix);
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const text = await resp.text();
+        return parseM3UContent(text, prefix);
+      } catch {
+        const proxyResp = await fetch(CORS_PROXIES[0] + encodeURIComponent(url));
+        if (!proxyResp.ok) throw new Error(`Proxy HTTP ${proxyResp.status}`);
+        const text = await proxyResp.text();
+        return parseM3UContent(text, prefix);
+      }
     }
 
     async function loadMultipleLists(sources, label, includeOfficialYt = true) {
@@ -1252,7 +1287,8 @@
       if (!url) return;
 
       if (/\.m3u($|\?)/i.test(url)) {
-        await loadMultipleLists([{ url, prefix: "" }], "lista selecionada", false);
+        const prefix = /tubi/i.test(url) ? "Tubi TV" : "";
+        await loadMultipleLists([{ url, prefix }], "lista selecionada", false);
         return;
       }
 
@@ -1262,30 +1298,39 @@
     presetSelect.addEventListener("change", () => {
       const val = presetSelect.value;
       if (val === "COMBO") {
-        urlInput.value = PRESET_URLS.BR;
+        urlInput.value = PRESET_URLS.TUBI;
         loadMultipleLists(
           [
             { url: PRESET_URLS.BR, prefix: "Brasil" },
-            { url: PRESET_URLS.POR, prefix: "Português" }
+            { url: PRESET_URLS.POR, prefix: "Português" },
+            { url: PRESET_URLS.TUBI, prefix: "Tubi TV" }
           ],
-          "Pacote Brasil + Português + Ao Vivo",
+          "Pacote Brasil + Tubi TV + Ao Vivo",
           true
+        );
+      } else if (val === "TUBI_ONLY") {
+        urlInput.value = PRESET_URLS.TUBI;
+        loadMultipleLists(
+          [{ url: PRESET_URLS.TUBI, prefix: "Tubi TV" }],
+          "Tubi TV (Canais & Filmes Ao Vivo)",
+          false
         );
       } else if (val === "YT_ONLY") {
         loadChannels([...OFFICIAL_YT_CHANNELS], false);
         setStatus(`Canais Oficiais Ao Vivo carregados (${channels.length} canais).`, "ok");
         showOsd(`Pronto (${channels.length} canais) — Selecione um canal`);
       } else if (val === "ALL_COMBO") {
-        urlInput.value = PRESET_URLS.BR;
+        urlInput.value = PRESET_URLS.TUBI;
         loadMultipleLists(
           [
             { url: PRESET_URLS.BR, prefix: "Brasil" },
             { url: PRESET_URLS.POR, prefix: "Português" },
+            { url: PRESET_URLS.TUBI, prefix: "Tubi TV" },
+            { url: PRESET_URLS.MOVIES, prefix: "Filmes" },
             { url: PRESET_URLS.NEWS, prefix: "Notícias" },
-            { url: PRESET_URLS.SPORTS, prefix: "Esportes" },
-            { url: PRESET_URLS.MOVIES, prefix: "Filmes" }
+            { url: PRESET_URLS.SPORTS, prefix: "Esportes" }
           ],
-          "Todas as Listas Públicas",
+          "Todas as Listas Públicas + Tubi TV",
           true
         );
       } else {
@@ -1539,12 +1584,14 @@
       loadMultipleLists(
         [
           { url: PRESET_URLS.BR, prefix: "Brasil" },
-          { url: PRESET_URLS.POR, prefix: "Português" }
+          { url: PRESET_URLS.POR, prefix: "Português" },
+          { url: PRESET_URLS.TUBI, prefix: "Tubi TV" }
         ],
-        "Pacote Brasil + Português + Ao Vivo",
+        "Pacote Brasil + Tubi TV + Ao Vivo",
         true
       );
     })();
   </script>
 </body>
 </html>
+
