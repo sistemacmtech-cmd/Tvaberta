@@ -20,6 +20,7 @@
       --accent-hover: #1d4ed8;
       --cyan: #38bdf8;
       --tubi: #facc15;
+      --fast: #a855f7;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --ok: #22c55e;
@@ -429,6 +430,16 @@
       font-weight: 700;
     }
 
+    .badge-fast {
+      font-size: 0.65rem;
+      background: rgba(168, 85, 247, 0.22);
+      color: #d8b4fe;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-weight: 700;
+    }
+
     .fav-btn {
       background: transparent;
       border: none;
@@ -466,14 +477,16 @@
     </div>
 
     <select id="presetSelect" class="preset-select" title="Escolher pacote de canais">
-      <option value="TUBI_DIRECT" selected>🍿 Tubi TV (Canais Diretos + Lista Completa)</option>
-      <option value="COMBO">📺 Pacote Completo (Tubi + Brasil + Ao Vivo)</option>
+      <option value="MULTI_FAST" selected>🌟 Multi-App FAST (Tubi + Plex + Samsung + Roku)</option>
+      <option value="TUBI_DIRECT">🍿 Tubi TV (Canais Diretos + Lista Completa)</option>
+      <option value="https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plex_all.m3u">🎞️ Plex Live TV (.m3u)</option>
+      <option value="https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/samsung_all.m3u">📺 Samsung TV Plus (.m3u)</option>
+      <option value="https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/roku_all.m3u">📡 Roku Channel (.m3u)</option>
+      <option value="https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8">🌍 Free-TV Global (.m3u8)</option>
+      <option value="COMBO">📺 Pacote Completo (FAST + Brasil + Ao Vivo)</option>
       <option value="YT_ONLY">▶️ Canais Oficiais Ao Vivo (YouTube)</option>
       <option value="https://iptv-org.github.io/iptv/countries/br.m3u">🇧🇷 Apenas Brasil (.m3u)</option>
       <option value="https://iptv-org.github.io/iptv/languages/por.m3u">🗣️ Em Português (Geral)</option>
-      <option value="https://iptv-org.github.io/iptv/categories/movies.m3u">🎬 Filmes Públicos (Mundial)</option>
-      <option value="https://iptv-org.github.io/iptv/categories/news.m3u">📰 Notícias (Mundial)</option>
-      <option value="https://iptv-org.github.io/iptv/categories/sports.m3u">⚽ Esportes (Mundial)</option>
       <option value="ALL_COMBO">🌐 Todas as Listas Combinadas</option>
     </select>
 
@@ -481,7 +494,7 @@
       <input
         type="text"
         id="urlInput"
-        value="https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/tubi_all.m3u"
+        value="https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
         placeholder="Ou cole outro link (.m3u8, .m3u, YouTube)..."
         required
       />
@@ -507,7 +520,7 @@
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowfullscreen
         ></iframe>
-        <div class="osd-badge" id="osdBadge">Tubi TV carregado — Selecione um canal</div>
+        <div class="osd-badge" id="osdBadge">Multi-App FAST carregado — Selecione um canal</div>
         <div class="stats-panel" id="statsPanel"></div>
         <div class="drop-overlay">Solte a lista .M3U, .M3U8 ou vídeo aqui</div>
       </div>
@@ -558,7 +571,7 @@
         </div>
 
         <div class="status-bar">
-          <span id="statusText">Canais do Tubi prontos para assistir.</span>
+          <span id="statusText">Canais FAST prontos para assistir.</span>
           <span id="channelCounter">0 canais</span>
         </div>
       </div>
@@ -566,13 +579,13 @@
 
     <aside class="sidebar">
       <div class="sidebar-header">
-        <input type="text" id="searchInput" placeholder="Buscar canal ou filme no Tubi..." />
+        <input type="text" id="searchInput" placeholder="Buscar em Tubi, Plex, Samsung, Roku..." />
         <div class="filter-row">
           <select id="categorySelect">
             <option value="ALL">Todas as categorias</option>
           </select>
           <button type="button" id="btnExportList" title="Exportar lista (.m3u)">💾</button>
-          <button type="button" id="btnClearList" title="Restaurar lista Tubi">🔄</button>
+          <button type="button" id="btnClearList" title="Restaurar lista Multi-App">🔄</button>
         </div>
         <div class="tab-btns">
           <button type="button" id="tabAll" class="active">Todos</button>
@@ -594,7 +607,10 @@
 
     const PRESET_URLS = {
       TUBI: "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/tubi_all.m3u",
-      TUBI_ALT: "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_usa.m3u8",
+      PLEX: "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plex_all.m3u",
+      SAMSUNG: "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/samsung_all.m3u",
+      ROKU: "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/roku_all.m3u",
+      FREETV: "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
       BR: "https://iptv-org.github.io/iptv/countries/br.m3u",
       POR: "https://iptv-org.github.io/iptv/languages/por.m3u",
       NEWS: "https://iptv-org.github.io/iptv/categories/news.m3u",
@@ -602,16 +618,15 @@
       MOVIES: "https://iptv-org.github.io/iptv/categories/movies.m3u"
     };
 
-    // Canais do Tubi TV embutidos diretamente no app (sem depender de download externo)
     const TUBI_BUILT_IN_CHANNELS = [
       {
-        name: "Tubi • Cine Acción (Filmes de Ação em Espanhol)",
+        name: "Tubi • Cine Acción (Filmes de Ação)",
         group: "Tubi TV • Filmes & Ação",
         logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
         url: "https://tubi-cine-accion-1-us.plex.wurl.tv/playlist.m3u8"
       },
       {
-        name: "Tubi • Cine Romance (Filmes Românticos)",
+        name: "Tubi • Cine Romance",
         group: "Tubi TV • Filmes & Romance",
         logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
         url: "https://tubi-cine-romance-1-us.plex.wurl.tv/playlist.m3u8"
@@ -627,90 +642,6 @@
         group: "Tubi TV • Filmes & Comédia",
         logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
         url: "https://tubi-cine-comedia-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Classic Movies (Filmes Clássicos)",
-        group: "Tubi TV • Filmes Clássicos",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-classic-movies-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Sci-Fi & Fantasy Movies",
-        group: "Tubi TV • Ficção Científica",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-scifi-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Westerns & Faroeste",
-        group: "Tubi TV • Faroeste",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-westerns-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Thrillers & Mistério",
-        group: "Tubi TV • Suspense",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-thrillers-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Documentaries (Documentários)",
-        group: "Tubi TV • Documentários",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-documentaries-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Kids & Family (Infantil & Família)",
-        group: "Tubi TV • Infantil",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-kids-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Anime & Animação",
-        group: "Tubi TV • Anime",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-anime-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Reality TV & Lifestyle",
-        group: "Tubi TV • Entretenimento",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-reality-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Crime & Investigação",
-        group: "Tubi TV • Séries & Crime",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-truecrime-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Live News (Notícias 24h)",
-        group: "Tubi TV • Notícias",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-livenews-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Tubi • Sports on Tubi (Esportes)",
-        group: "Tubi TV • Esportes",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://tubi-sports-1-us.plex.wurl.tv/playlist.m3u8"
-      },
-      {
-        name: "Rakuten / Tubi Partner • Filmes Ação",
-        group: "Tubi TV • Parceiros Filmes",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://action-movies-rakuten-tv-br.fast.rakuten.tv/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-LiveChannel-6306/master.m3u8"
-      },
-      {
-        name: "Rakuten / Tubi Partner • Comédia & Família",
-        group: "Tubi TV • Parceiros Filmes",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://comedy-movies-rakuten-tv-br.fast.rakuten.tv/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-LiveChannel-6307/master.m3u8"
-      },
-      {
-        name: "Rakuten / Tubi Partner • Drama & Suspense",
-        group: "Tubi TV • Parceiros Filmes",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://drama-movies-rakuten-tv-br.fast.rakuten.tv/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-LiveChannel-6308/master.m3u8"
       },
       {
         name: "Runtime Filmes Brasil (Grátis 24h)",
@@ -731,28 +662,32 @@
         url: "https://stream.ads.ottera.tv/playlist.m3u8?network_id=2553"
       },
       {
-        name: "Runtime Romance Brasil (Filmes Dublados)",
-        group: "Tubi TV • Filmes Dublados PT-BR",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://stream.ads.ottera.tv/playlist.m3u8?network_id=2554"
-      },
-      {
-        name: "Runtime Terror Brasil (Filmes Dublados)",
-        group: "Tubi TV • Filmes Dublados PT-BR",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://stream.ads.ottera.tv/playlist.m3u8?network_id=2555"
-      },
-      {
-        name: "Runtime Família Brasil (Filmes Dublados)",
-        group: "Tubi TV • Filmes Dublados PT-BR",
-        logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
-        url: "https://stream.ads.ottera.tv/playlist.m3u8?network_id=2556"
-      },
-      {
         name: "Runtime Séries Brasil (Grátis 24h)",
         group: "Tubi TV • Séries Dubladas PT-BR",
         logo: "https://images.tubitv.com/cms/live_news/tubi_logo.png",
         url: "https://stream.ads.ottera.tv/playlist.m3u8?network_id=2557"
+      }
+    ];
+
+    // Canais adicionais de parceiros FAST embutidos (Plex / Rakuten / Pluto-style)
+    const EXTRA_FAST_CHANNELS = [
+      {
+        name: "Plex FAST • Filmes Ação (BR/LatAm)",
+        group: "Plex / FAST • Filmes & Séries",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Plex_logo_2022.svg/200px-Plex_logo_2022.svg.png",
+        url: "https://action-movies-rakuten-tv-br.fast.rakuten.tv/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-LiveChannel-6306/master.m3u8"
+      },
+      {
+        name: "Samsung TV Plus / FAST • Comédia",
+        group: "Samsung TV Plus / FAST • Filmes & Séries",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Samsung_Logo.svg/200px-Samsung_Logo.svg.png",
+        url: "https://comedy-movies-rakuten-tv-br.fast.rakuten.tv/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-LiveChannel-6307/master.m3u8"
+      },
+      {
+        name: "Roku / FAST • Drama & Suspense",
+        group: "Roku / FAST • Filmes & Séries",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Roku_logo.svg/200px-Roku_logo.svg.png",
+        url: "https://drama-movies-rakuten-tv-br.fast.rakuten.tv/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-LiveChannel-6308/master.m3u8"
       }
     ];
 
@@ -860,7 +795,7 @@
 
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
         const swCode = `
-          const CACHE_NAME = "tv-cmtech-v7";
+          const CACHE_NAME = "tv-cmtech-v8";
           self.addEventListener("install", (e) => {
             e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(["./"]).catch(() => {})));
             self.skipWaiting();
@@ -968,11 +903,11 @@
 
     function persistSession() {
       try {
-        localStorage.setItem("tv_cmtech_last_preset_v7", presetSelect.value);
+        localStorage.setItem("tv_cmtech_last_preset_v8", presetSelect.value);
         if (channels.length <= 2500) {
-          localStorage.setItem("tv_cmtech_channels_v7", JSON.stringify(channels));
+          localStorage.setItem("tv_cmtech_channels_v8", JSON.stringify(channels));
         } else {
-          localStorage.removeItem("tv_cmtech_channels_v7");
+          localStorage.removeItem("tv_cmtech_channels_v8");
         }
       } catch {}
     }
@@ -1020,7 +955,7 @@
 
     function diagnoseHint(url) {
       if (/tubi\.video|wurl\.tv/i.test(url)) {
-        return "Canal internacional com restrição regional no IP atual. Tente os canais 'Filmes Dublados PT-BR' logo abaixo!";
+        return "Canal com bloqueio regional (Geo-block) no IP atual. Teste os canais PT-BR ou FAST.";
       }
       if (/^(rtsp|rtmp):\/\//i.test(url)) {
         return "Protocolo RTSP/RTMP não roda direto no navegador.";
@@ -1331,10 +1266,12 @@
         }
 
         const isYt = ch.url.startsWith("yt:");
-        const isTubi = /tubi/i.test(ch.group) || /tubi|wurl|rakuten|ottera/i.test(ch.url);
+        const isTubi = /tubi/i.test(ch.group) || /tubi|ottera/i.test(ch.url);
+        const isFast = /plex|samsung|roku|fast|rakuten/i.test(ch.group) || /rakuten/i.test(ch.url);
         let badgeTag = "";
         if (isYt) badgeTag = `<span class="badge-yt">AO VIVO</span>`;
         else if (isTubi) badgeTag = `<span class="badge-tubi">TUBI</span>`;
+        else if (isFast) badgeTag = `<span class="badge-fast">FAST</span>`;
 
         const info = document.createElement("div");
         info.className = "ch-info";
@@ -1396,7 +1333,7 @@
     async function loadMultipleLists(sources, label, baseChannels = []) {
       if (baseChannels.length > 0) {
         loadChannels(baseChannels, false);
-        setStatus(`${baseChannels.length} canais embutidos prontos. Buscando canais extras...`, "ok");
+        setStatus(`${baseChannels.length} canais embutidos prontos. Buscando listas extras...`, "ok");
       } else {
         setStatus(`Baixando ${label}...`);
         showOsd(`Carregando ${label}...`);
@@ -1415,7 +1352,7 @@
         if (combined.length > 0) {
           loadChannels(combined, false);
           setStatus(`${label} ativo (${channels.length} canais disponíveis). Clique em um canal!`, "ok");
-          showOsd(`Tubi & Canais Prontos (${channels.length}) — Clique para assistir`);
+          showOsd(`Canais Prontos (${channels.length}) — Clique para assistir`);
         } else {
           setStatus("Não foi possível carregar listas externas no momento.", "err");
         }
@@ -1431,7 +1368,7 @@
       if (!url) return;
 
       if (/\.m3u($|\?)/i.test(url)) {
-        const prefix = /tubi/i.test(url) ? "Tubi TV" : "";
+        const prefix = /tubi/i.test(url) ? "Tubi TV" : /plex/i.test(url) ? "Plex" : /samsung/i.test(url) ? "Samsung TV Plus" : /roku/i.test(url) ? "Roku" : "FAST";
         await loadMultipleLists([{ url, prefix }], "lista selecionada", []);
         return;
       }
@@ -1439,9 +1376,21 @@
       playMedia(url, url);
     }
 
-    presetSelect.addEventListener("change", () => {
-      const val = presetSelect.value;
-      if (val === "TUBI_DIRECT") {
+    function applyPreset(val) {
+      if (val === "MULTI_FAST") {
+        urlInput.value = PRESET_URLS.FREETV;
+        loadMultipleLists(
+          [
+            { url: PRESET_URLS.TUBI, prefix: "Tubi TV" },
+            { url: PRESET_URLS.PLEX, prefix: "Plex TV" },
+            { url: PRESET_URLS.SAMSUNG, prefix: "Samsung TV Plus" },
+            { url: PRESET_URLS.ROKU, prefix: "Roku" },
+            { url: PRESET_URLS.FREETV, prefix: "Free-TV" }
+          ],
+          "Multi-App FAST (Tubi + Plex + Samsung + Roku + Free-TV)",
+          [...TUBI_BUILT_IN_CHANNELS, ...EXTRA_FAST_CHANNELS]
+        );
+      } else if (val === "TUBI_DIRECT") {
         urlInput.value = PRESET_URLS.TUBI;
         loadMultipleLists(
           [{ url: PRESET_URLS.TUBI, prefix: "Tubi TV Extra" }],
@@ -1452,22 +1401,27 @@
         urlInput.value = PRESET_URLS.TUBI;
         loadMultipleLists(
           [
-            { url: PRESET_URLS.TUBI, prefix: "Tubi TV Extra" },
+            { url: PRESET_URLS.TUBI, prefix: "Tubi TV" },
+            { url: PRESET_URLS.PLEX, prefix: "Plex TV" },
             { url: PRESET_URLS.BR, prefix: "Brasil" },
             { url: PRESET_URLS.POR, prefix: "Português" }
           ],
-          "Pacote Completo (Tubi + Brasil + Ao Vivo)",
-          [...TUBI_BUILT_IN_CHANNELS, ...OFFICIAL_YT_CHANNELS]
+          "Pacote Completo (FAST + Brasil + Ao Vivo)",
+          [...TUBI_BUILT_IN_CHANNELS, ...EXTRA_FAST_CHANNELS, ...OFFICIAL_YT_CHANNELS]
         );
       } else if (val === "YT_ONLY") {
         loadChannels([...OFFICIAL_YT_CHANNELS], false);
         setStatus(`Canais Oficiais Ao Vivo carregados (${channels.length} canais).`, "ok");
         showOsd(`Pronto (${channels.length} canais) — Selecione um canal`);
       } else if (val === "ALL_COMBO") {
-        urlInput.value = PRESET_URLS.TUBI;
+        urlInput.value = PRESET_URLS.FREETV;
         loadMultipleLists(
           [
-            { url: PRESET_URLS.TUBI, prefix: "Tubi TV Extra" },
+            { url: PRESET_URLS.TUBI, prefix: "Tubi TV" },
+            { url: PRESET_URLS.PLEX, prefix: "Plex TV" },
+            { url: PRESET_URLS.SAMSUNG, prefix: "Samsung TV Plus" },
+            { url: PRESET_URLS.ROKU, prefix: "Roku" },
+            { url: PRESET_URLS.FREETV, prefix: "Free-TV" },
             { url: PRESET_URLS.BR, prefix: "Brasil" },
             { url: PRESET_URLS.POR, prefix: "Português" },
             { url: PRESET_URLS.MOVIES, prefix: "Filmes" },
@@ -1475,13 +1429,15 @@
             { url: PRESET_URLS.SPORTS, prefix: "Esportes" }
           ],
           "Todas as Listas Combinadas",
-          [...TUBI_BUILT_IN_CHANNELS, ...OFFICIAL_YT_CHANNELS]
+          [...TUBI_BUILT_IN_CHANNELS, ...EXTRA_FAST_CHANNELS, ...OFFICIAL_YT_CHANNELS]
         );
       } else {
         urlInput.value = val;
         handleOpenUrl(val);
       }
-    });
+    }
+
+    presetSelect.addEventListener("change", () => applyPreset(presetSelect.value));
 
     function handleLocalFile(file) {
       if (!file) return;
@@ -1677,19 +1633,15 @@
       });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "audio/x-mpegurl" }));
-      a.download = "lista-tubi-tv-cmtech.m3u";
+      a.download = "lista-multi-fast-tv-cmtech.m3u";
       a.click();
       setStatus("Lista exportada!", "ok");
     };
 
     btnClearList.onclick = () => {
-      localStorage.removeItem("tv_cmtech_channels_v7");
-      presetSelect.value = "TUBI_DIRECT";
-      loadMultipleLists(
-        [{ url: PRESET_URLS.TUBI, prefix: "Tubi TV Extra" }],
-        "Tubi TV (Canais Diretos + Lista Completa)",
-        [...TUBI_BUILT_IN_CHANNELS]
-      );
+      localStorage.removeItem("tv_cmtech_channels_v8");
+      presetSelect.value = "MULTI_FAST";
+      applyPreset("MULTI_FAST");
     };
 
     document.addEventListener("keydown", (e) => {
@@ -1709,13 +1661,8 @@
     });
 
     (function initPlayer() {
-      // Carrega imediatamente os canais do Tubi embutidos no código e sincroniza os canais extras
-      presetSelect.value = "TUBI_DIRECT";
-      loadMultipleLists(
-        [{ url: PRESET_URLS.TUBI, prefix: "Tubi TV Extra" }],
-        "Tubi TV (Canais Diretos + Lista Completa)",
-        [...TUBI_BUILT_IN_CHANNELS]
-      );
+      presetSelect.value = "MULTI_FAST";
+      applyPreset("MULTI_FAST");
     })();
   </script>
 </body>
