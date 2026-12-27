@@ -1,1551 +1,884 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0f19" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="TV Cmtech" />
-  <title>TV Cmtech</title>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <style>
-    :root {
-      --bg: #0b0f19;
-      --panel: #131a2a;
-      --card: #1b2438;
-      --hover: #25314d;
-      --border: #2a3756;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --cyan: #38bdf8;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --ok: #22c55e;
-      --err: #ef4444;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    header {
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      z-index: 10;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 800;
-      font-size: 1.08rem;
-      color: var(--cyan);
-      margin-right: 6px;
-      white-space: nowrap;
-    }
-
-    .preset-select {
-      background: var(--card);
-      border: 1px solid var(--cyan);
-      color: var(--cyan);
-      font-weight: 600;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-
-    .url-bar {
-      display: flex;
-      flex: 1 1 260px;
-      gap: 8px;
-    }
-
-    input[type="text"], select {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      outline: none;
-    }
-
-    input[type="text"]:focus, select:focus {
-      border-color: var(--cyan);
-    }
-
-    .url-bar input { flex: 1; }
-
-    button, .btn-file {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    button:hover, .btn-file:hover {
-      background: var(--hover);
-      border-color: #3d4f7a;
-    }
-
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    button.primary:hover {
-      background: var(--accent-hover);
-    }
-
-    button.install-btn {
-      background: rgba(34, 197, 94, 0.16);
-      border-color: rgba(34, 197, 94, 0.45);
-      color: #86efac;
-    }
-
-    input[type="file"] { display: none; }
-
-    .workspace {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 350px;
-      min-height: 0;
-    }
-
-    @media (max-width: 920px) {
-      body { height: auto; overflow: auto; }
-      .workspace { grid-template-columns: 1fr; }
-      .sidebar { height: 440px; }
-    }
-
-    .player-section {
-      display: flex;
-      flex-direction: column;
-      background: #05070c;
-      min-height: 0;
-      position: relative;
-    }
-
-    .video-wrapper {
-      flex: 1;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-      overflow: hidden;
-      min-height: 280px;
-    }
-
-    video, #ytFrame {
-      width: 100%;
-      height: 100%;
-      max-height: calc(100vh - 165px);
-      object-fit: contain;
-      border: 0;
-    }
-
-    #ytFrame {
-      display: none;
-    }
-
-    .drop-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(37, 99, 235, 0.22);
-      border: 3px dashed var(--cyan);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #fff;
-      pointer-events: none;
-      z-index: 20;
-    }
-
-    .video-wrapper.dragover .drop-overlay {
-      display: flex;
-    }
-
-    .osd-badge {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      background: rgba(11, 15, 25, 0.85);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      color: #e2e8f0;
-      pointer-events: none;
-      max-width: 80%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      z-index: 12;
-    }
-
-    .stats-panel {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      background: rgba(11, 15, 25, 0.92);
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      line-height: 1.5;
-      color: #cbd5e1;
-      display: none;
-      z-index: 15;
-      min-width: 215px;
-    }
-
-    .stats-panel.visible { display: block; }
-
-    .player-controls {
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .timeline-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .timeline-row input[type="range"] {
-      flex: 1;
-      accent-color: var(--cyan);
-      cursor: pointer;
-    }
-
-    .live-pill {
-      background: rgba(239, 68, 68, 0.22);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      display: none;
-    }
-
-    .buttons-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .ctrl-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .volume-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .volume-box input[type="range"] {
-      width: 80px;
-      accent-color: var(--cyan);
-      cursor: pointer;
-    }
-
-    .status-bar {
-      font-size: 0.8rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .status-bar .err { color: var(--err); }
-    .status-bar .ok { color: var(--ok); }
-
-    .sidebar {
-      background: var(--panel);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-
-    .sidebar-header {
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .filter-row {
-      display: flex;
-      gap: 6px;
-    }
-
-    .filter-row select {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .tab-btns {
-      display: flex;
-      gap: 6px;
-    }
-
-    .tab-btns button {
-      flex: 1;
-      justify-content: center;
-      padding: 6px 8px;
-      font-size: 0.8rem;
-    }
-
-    .tab-btns button.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .channel-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .channel-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      background: var(--card);
-      border: 1px solid transparent;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    .channel-item:hover { background: var(--hover); }
-
-    .channel-item.active {
-      border-color: var(--cyan);
-      background: rgba(56, 189, 248, 0.13);
-    }
-
-    .ch-logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 6px;
-      background: #0f172a;
-      object-fit: contain;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    .ch-info { flex: 1; min-width: 0; }
-
-    .ch-name {
-      font-size: 0.88rem;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .ch-group {
-      font-size: 0.74rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .badge-yt {
-      font-size: 0.65rem;
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
-      padding: 1px 5px;
-      border-radius: 4px;
-      margin-left: 4px;
-      font-weight: 700;
-    }
-
-    .fav-btn {
-      background: transparent;
-      border: none;
-      padding: 4px 6px;
-      font-size: 1rem;
-      color: var(--muted);
-    }
-
-    .fav-btn.is-fav { color: #facc15; }
-
-    .empty-list {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.85rem;
-      padding: 24px 12px;
-      line-height: 1.5;
-    }
-
-    .load-more-btn {
-      width: 100%;
-      justify-content: center;
-      margin-top: 4px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0f19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TV Cmtech">
+<title>TV Cmtech — Canais gratuitos oficiais</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+:root{--bg:#0b0f19;--panel:#131a2a;--card:#1b2438;--hover:#25314d;--border:#2a3756;--accent:#2563eb;--accent-hover:#1d4ed8;--cyan:#38bdf8;--text:#f1f5f9;--muted:#94a3b8;--ok:#22c55e;--err:#ef4444;--gold:#facc15}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--panel);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;z-index:10}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.08rem;color:var(--cyan);white-space:nowrap}
+.brand img{width:30px;height:30px;border-radius:7px}
+.preset-select{background:var(--card);border:1px solid var(--cyan);color:var(--cyan);font-weight:600;padding:8px 12px;border-radius:8px;font-size:.85rem;cursor:pointer;max-width:100%}
+.url-bar{display:flex;flex:1 1 260px;gap:8px}
+input[type=text],select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:.9rem;outline:none;min-width:0}
+input[type=text]:focus,select:focus{border-color:var(--cyan)}
+.url-bar input{flex:1}
+button,.btn-file{background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover,.btn-file:hover{background:var(--hover)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:var(--accent-hover)}
+button.install-btn{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.45);color:#86efac}
+input[type=file]{display:none}
+.workspace{flex:1;display:grid;grid-template-columns:1fr 360px;min-height:0}
+@media(max-width:920px){body{height:auto;overflow:auto}.workspace{grid-template-columns:1fr}.sidebar{height:520px}}
+.player-section{display:flex;flex-direction:column;background:#05070c;min-height:0;position:relative}
+.video-wrapper{flex:1;position:relative;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden;min-height:280px}
+video,#ytFrame{width:100%;height:100%;max-height:calc(100vh - 165px);object-fit:contain;border:0}
+#ytFrame{display:none}
+.drop-overlay{position:absolute;inset:0;background:rgba(37,99,235,.22);border:3px dashed var(--cyan);display:none;align-items:center;justify-content:center;font-size:1.15rem;font-weight:700;color:#fff;pointer-events:none;z-index:20;text-align:center;padding:16px}
+.video-wrapper.dragover .drop-overlay{display:flex}
+.osd-badge{position:absolute;top:14px;left:14px;background:rgba(11,15,25,.85);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-size:.82rem;color:#e2e8f0;pointer-events:none;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:12}
+.stats-panel{position:absolute;top:14px;right:14px;background:rgba(11,15,25,.92);border:1px solid var(--border);padding:10px 12px;border-radius:8px;font-size:.78rem;line-height:1.5;color:#cbd5e1;display:none;z-index:15;min-width:215px}
+.stats-panel.visible{display:block}
+.player-controls{background:var(--panel);border-top:1px solid var(--border);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.timeline-row{display:flex;align-items:center;gap:10px;font-size:.78rem;color:var(--muted)}
+.timeline-row input[type=range]{flex:1;accent-color:var(--cyan);cursor:pointer}
+.live-pill{background:rgba(239,68,68,.22);color:#fca5a5;border:1px solid rgba(239,68,68,.45);padding:2px 8px;border-radius:999px;font-size:.72rem;font-weight:700;display:none}
+.buttons-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.ctrl-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.volume-box{display:flex;align-items:center;gap:6px}
+.volume-box input[type=range]{width:80px;accent-color:var(--cyan)}
+.status-bar{font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
+.status-bar .err{color:var(--err)} .status-bar .ok{color:var(--ok)}
+.sidebar{background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.sidebar-header{padding:12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.filter-row{display:flex;gap:6px}.filter-row select{flex:1;min-width:0}
+.tab-btns{display:flex;gap:6px}.tab-btns button{flex:1;justify-content:center;padding:6px 8px;font-size:.8rem}
+.tab-btns button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.channel-list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.section-title{font-size:.78rem;font-weight:800;letter-spacing:.04em;color:var(--gold);padding:8px 4px 2px;text-transform:uppercase}
+.section-note{font-size:.74rem;color:var(--muted);padding:0 4px 4px;line-height:1.45}
+.channel-item{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--card);border:1px solid transparent;border-radius:8px;cursor:pointer}
+.channel-item:hover{background:var(--hover)}
+.channel-item.active{border-color:var(--cyan);background:rgba(56,189,248,.13)}
+.channel-item.official{border-color:rgba(250,204,21,.35)}
+.ch-logo{width:34px;height:34px;border-radius:6px;background:#0f172a;object-fit:contain;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:var(--muted);overflow:hidden}
+.ch-logo img{width:100%;height:100%;object-fit:contain}
+.ch-info{flex:1;min-width:0}
+.ch-name{font-size:.88rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-group{font-size:.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:.62rem;padding:1px 5px;border-radius:4px;margin-left:4px;font-weight:700;vertical-align:middle}
+.badge-yt{background:rgba(239,68,68,.2);color:#fca5a5}
+.badge-ext{background:rgba(250,204,21,.18);color:#fde68a}
+.badge-free{background:rgba(34,197,94,.18);color:#86efac}
+.fav-btn{background:transparent;border:none;padding:4px 6px;font-size:1rem;color:var(--muted)}
+.fav-btn.is-fav{color:var(--gold)}
+.empty-list{text-align:center;color:var(--muted);font-size:.85rem;padding:24px 12px;line-height:1.5}
+.load-more-btn{width:100%;justify-content:center;margin-top:4px}
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <rect x="2" y="6" width="20" height="14" rx="3" stroke="#38BDF8" stroke-width="2" fill="#0F172A"/>
-        <path d="M8 2L12 6L16 2" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <polygon points="10,10 16,13 10,16" fill="#38BDF8"/>
-      </svg>
-      TV Cmtech
+<header>
+  <div class="brand"><img src="icon-192.png" alt="" onerror="this.remove()">TV Cmtech</div>
+  <select id="presetSelect" class="preset-select" title="Escolher pacote de canais públicos">
+    <option value="COMBO" selected>📺 Oficiais gratuitos + Brasil + Português</option>
+    <option value="OFFICIAL">⭐ Só canais gratuitos oficiais</option>
+    <option value="YT_ONLY">▶️ Oficiais ao vivo no YouTube</option>
+    <option value="https://iptv-org.github.io/iptv/countries/br.m3u">🇧🇷 Apenas Brasil — canais abertos/públicos (.m3u)</option>
+    <option value="https://iptv-org.github.io/iptv/languages/por.m3u">🗣️ Em Português — canais abertos/públicos (.m3u)</option>
+    <option value="https://iptv-org.github.io/iptv/categories/news.m3u">📰 Notícias — canais abertos/públicos (.m3u)</option>
+    <option value="https://iptv-org.github.io/iptv/categories/sports.m3u">⚽ Esportes — canais abertos/públicos (.m3u)</option>
+    <option value="https://iptv-org.github.io/iptv/categories/movies.m3u">🎬 Filmes — canais abertos/públicos (.m3u)</option>
+    <option value="ALL_COMBO">🌐 Oficiais + todas as listas públicas</option>
+  </select>
+  <form class="url-bar" id="openUrlForm">
+    <input type="text" id="urlInput" value="https://iptv-org.github.io/iptv/countries/br.m3u" placeholder="Ou cole outro link (.m3u8, .m3u, YouTube)..." required>
+    <button type="submit" class="primary">Carregar</button>
+  </form>
+  <label class="btn-file" title="Carregar lista .m3u, .m3u8 ou vídeo local">📂 Arquivo
+    <input type="file" id="fileInput" accept=".m3u,.m3u8,.mp4,.webm,.mkv,.ogg,.mp3,video/*,audio/*">
+  </label>
+  <button type="button" id="btnInstall" class="install-btn" title="Instalar TV Cmtech na tela do celular">📲 Instalar App</button>
+</header>
+
+<div class="workspace">
+  <section class="player-section">
+    <div class="video-wrapper" id="videoWrapper">
+      <video id="video" playsinline></video>
+      <iframe id="ytFrame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen title="Transmissão oficial no YouTube"></iframe>
+      <div class="osd-badge" id="osdBadge">Carregando canais gratuitos oficiais...</div>
+      <div class="stats-panel" id="statsPanel"></div>
+      <div class="drop-overlay">Solte a lista .M3U, .M3U8 ou vídeo aqui</div>
     </div>
-
-    <select id="presetSelect" class="preset-select" title="Escolher pacote de canais públicos">
-      <option value="COMBO" selected>📺 Pacote Completo (Brasil + Português + Ao Vivo)</option>
-      <option value="YT_ONLY">▶️ Canais Oficiais Ao Vivo (YouTube)</option>
-      <option value="https://iptv-org.github.io/iptv/countries/br.m3u">🇧🇷 Apenas Brasil (.m3u)</option>
-      <option value="https://iptv-org.github.io/iptv/languages/por.m3u">🗣️ Em Português (Geral)</option>
-      <option value="https://iptv-org.github.io/iptv/categories/news.m3u">📰 Notícias (Mundial)</option>
-      <option value="https://iptv-org.github.io/iptv/categories/sports.m3u">⚽ Esportes (Mundial)</option>
-      <option value="https://iptv-org.github.io/iptv/categories/movies.m3u">🎬 Filmes Públicos (Mundial)</option>
-      <option value="ALL_COMBO">🌐 Todas as Listas Combinadas</option>
-    </select>
-
-    <form class="url-bar" id="openUrlForm">
-      <input
-        type="text"
-        id="urlInput"
-        value="https://iptv-org.github.io/iptv/countries/br.m3u"
-        placeholder="Ou cole outro link (.m3u8, .m3u, YouTube)..."
-        required
-      />
-      <button type="submit" class="primary">Carregar</button>
-    </form>
-
-    <label class="btn-file" title="Carregar lista .m3u, .m3u8 ou vídeo local">
-      📂 Arquivo
-      <input type="file" id="fileInput" accept=".m3u,.m3u8,.mp4,.webm,.mkv,.ogg,.mp3,video/*,audio/*" />
-    </label>
-
-    <button type="button" id="btnInstall" class="install-btn" style="display:none;" title="Instalar TV Cmtech">
-      📲 Instalar App
-    </button>
-  </header>
-
-  <div class="workspace">
-    <section class="player-section">
-      <div class="video-wrapper" id="videoWrapper">
-        <video id="video" playsinline></video>
-        <iframe
-          id="ytFrame"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen
-        ></iframe>
-        <div class="osd-badge" id="osdBadge">Carregando pacote completo de canais abertos...</div>
-        <div class="stats-panel" id="statsPanel"></div>
-        <div class="drop-overlay">Solte a lista .M3U, .M3U8 ou vídeo aqui</div>
+    <div class="player-controls">
+      <div class="timeline-row">
+        <span id="currentTime">00:00</span>
+        <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1">
+        <span id="durationTime">00:00</span>
+        <span class="live-pill" id="liveBadge">AO VIVO</span>
       </div>
-
-      <div class="player-controls">
-        <div class="timeline-row">
-          <span id="currentTime">00:00</span>
-          <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" />
-          <span id="durationTime">00:00</span>
-          <span class="live-pill" id="liveBadge">AO VIVO</span>
-        </div>
-
-        <div class="buttons-row">
-          <div class="ctrl-group">
-            <button type="button" id="btnPlayPause" class="primary" title="Play / Pause (Espaço)">▶ Play</button>
-            <button type="button" id="btnStop" title="Parar (S)">⏹</button>
-            <button type="button" id="btnPrev" title="Canal Anterior (P)">⏮</button>
-            <button type="button" id="btnNext" title="Próximo Canal (N)">⏭</button>
-
-            <div class="volume-box">
-              <button type="button" id="btnMute" title="Mudo (M)">🔊</button>
-              <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" />
-            </div>
-          </div>
-
-          <div class="ctrl-group">
-            <select id="qualitySelect" title="Qualidade / Resolução">
-              <option value="-1">Qualidade: Auto</option>
-            </select>
-
-            <select id="audioSelect" title="Faixa de Áudio" style="display:none;"></select>
-            <select id="subSelect" title="Legendas" style="display:none;"></select>
-
-            <select id="speedSelect" title="Velocidade">
-              <option value="0.5">0.5x</option>
-              <option value="0.75">0.75x</option>
-              <option value="1" selected>1.0x</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-              <option value="2">2.0x</option>
-            </select>
-
-            <button type="button" id="btnSnapshot" title="Capturar tela">📸</button>
-            <button type="button" id="btnStats" title="Detalhes do sinal">ℹ️</button>
-            <button type="button" id="btnPip" title="Janela flutuante (PiP)">🗗</button>
-            <button type="button" id="btnFullscreen" title="Tela cheia (F)">⛶</button>
+      <div class="buttons-row">
+        <div class="ctrl-group">
+          <button type="button" id="btnPlayPause" class="primary" title="Play / Pause (Espaço)">▶ Play</button>
+          <button type="button" id="btnStop" title="Parar (S)">⏹</button>
+          <button type="button" id="btnPrev" title="Canal anterior (P)">⏮</button>
+          <button type="button" id="btnNext" title="Próximo canal (N)">⏭</button>
+          <div class="volume-box">
+            <button type="button" id="btnMute" title="Mudo (M)">🔊</button>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1">
           </div>
         </div>
-
-        <div class="status-bar">
-          <span id="statusText">Iniciando carregamento automático das listas...</span>
-          <span id="channelCounter">0 canais</span>
-        </div>
-      </div>
-    </section>
-
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <input type="text" id="searchInput" placeholder="Buscar canal na lista..." />
-        <div class="filter-row">
-          <select id="categorySelect">
-            <option value="ALL">Todas as categorias</option>
+        <div class="ctrl-group">
+          <select id="qualitySelect" title="Qualidade / Resolução"><option value="-1">Qualidade: Auto</option></select>
+          <select id="audioSelect" title="Faixa de áudio" style="display:none"></select>
+          <select id="subSelect" title="Legendas" style="display:none"></select>
+          <select id="speedSelect" title="Velocidade">
+            <option value="0.5">0.5x</option><option value="0.75">0.75x</option>
+            <option value="1" selected>1.0x</option><option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option><option value="2">2.0x</option>
           </select>
-          <button type="button" id="btnExportList" title="Exportar lista combinada (.m3u)">💾</button>
-          <button type="button" id="btnClearList" title="Limpar lista">🗑️</button>
-        </div>
-        <div class="tab-btns">
-          <button type="button" id="tabAll" class="active">Todos</button>
-          <button type="button" id="tabFav">⭐ Favoritos (<span id="favCount">0</span>)</button>
+          <button type="button" id="btnSnapshot" title="Capturar tela">📸</button>
+          <button type="button" id="btnStats" title="Detalhes do sinal">ℹ️</button>
+          <button type="button" id="btnPip" title="Janela flutuante (PiP)">🗗</button>
+          <button type="button" id="btnFullscreen" title="Tela cheia (F)">⛶</button>
         </div>
       </div>
+      <div class="status-bar"><span id="statusText">Iniciando...</span><span id="channelCounter">0 canais</span></div>
+    </div>
+  </section>
 
-      <div class="channel-list" id="channelList">
-        <div class="empty-list">
-          Baixando listas de canais públicos...
-        </div>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <input type="text" id="searchInput" placeholder="Buscar canal (ex.: Globo, SBT, notícias)...">
+      <div class="filter-row">
+        <select id="categorySelect"><option value="ALL">Todas as categorias</option></select>
+        <button type="button" id="btnExportList" title="Exportar lista combinada (.m3u)">💾</button>
+        <button type="button" id="btnClearList" title="Limpar listas públicas (os oficiais ficam)">🗑️</button>
       </div>
-    </aside>
-  </div>
+      <div class="tab-btns">
+        <button type="button" id="tabAll" class="active">Todos</button>
+        <button type="button" id="tabFav">⭐ Favoritos (<span id="favCount">0</span>)</button>
+      </div>
+    </div>
+    <div class="channel-list" id="channelList"><div class="empty-list">Carregando canais...</div></div>
+  </aside>
+</div>
+<script>
+"use strict";
+const PAGE_SIZE = 120;
+const OFFICIAL_GROUP = "⭐ Canais gratuitos oficiais";
+const CORS_PROXIES = ["https://corsproxy.io/?url=", "https://api.allorigins.win/raw?url="];
+const PRESET_URLS = {
+  BR: "https://iptv-org.github.io/iptv/countries/br.m3u",
+  POR: "https://iptv-org.github.io/iptv/languages/por.m3u",
+  NEWS: "https://iptv-org.github.io/iptv/categories/news.m3u",
+  SPORTS: "https://iptv-org.github.io/iptv/categories/sports.m3u",
+  MOVIES: "https://iptv-org.github.io/iptv/categories/movies.m3u"
+};
 
-  <script>
-    const PAGE_SIZE = 120;
+/* Canais gratuitos oficiais — fixos no topo da lista.
+   type "external": abre o site/app oficial em nova guia (a emissora não
+   permite tocar dentro de outro app). type "yt": live oficial no YouTube,
+   toca aqui pelo player oficial do YouTube. Sem canal pago, sem código. */
+const OFFICIAL_CHANNELS = [
+  { name: "Globo ao vivo — Globoplay (grátis)", group: OFFICIAL_GROUP, type: "external",
+    url: "https://globoplay.globo.com/",
+    desc: "Abre no site oficial • grátis com cadastro (Conta Globo) • a Globo não permite tocar dentro de outro app" },
+  { name: "g1 — notícias e vídeos da Globo", group: OFFICIAL_GROUP, type: "external",
+    url: "https://g1.globo.com/", desc: "Abre no site oficial" },
+  { name: "Record News (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
+    url: "yt:live_stream?channel=UCuiLR4p6wQ3xLEm15pEn1Xw", desc: "YouTube oficial • toca aqui" },
+  { name: "Band Jornalismo (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
+    url: "yt:live_stream?channel=UCoa-D_fbbDeXqjnRnStsdkg", desc: "YouTube oficial • toca aqui" },
+  { name: "CNN Brasil (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
+    url: "yt:live_stream?channel=UCvdwhh_fDyWccR42-rReZLw", desc: "YouTube oficial • toca aqui" },
+  { name: "Jovem Pan News (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
+    url: "yt:live_stream?channel=UCP391YRAjSOdM_bwievgaZA", desc: "YouTube oficial • toca aqui" },
+  { name: "SBT News (Ao Vivo)", group: OFFICIAL_GROUP, type: "external",
+    url: "https://www.youtube.com/@sbtnews", desc: "Abre no YouTube oficial do SBT News" },
+  { name: "TV Brasil (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
+    url: "yt:live_stream?channel=UCSv9d0kQegylHWpP83jWSQg", desc: "YouTube oficial • toca aqui" },
+  { name: "TV Cultura (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
+    url: "yt:live_stream?channel=UCj0932IwE-WFo5srQ5g_l_w", desc: "YouTube oficial • toca aqui" },
+  { name: "TV Senado (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
+    url: "yt:live_stream?channel=UCLgti7NuK0RuW9wty-fxPjQ", desc: "YouTube oficial • sessões e comissões" },
+  { name: "TV Câmara (Ao Vivo)", group: OFFICIAL_GROUP, type: "external",
+    url: "https://www.camara.leg.br/tv", desc: "Abre no site oficial da Câmara • sessões e comissões" },
+  { name: "RedeTV! ao vivo", group: OFFICIAL_GROUP, type: "external",
+    url: "https://redetv.uol.com.br", desc: "Abre no site oficial • área Ao Vivo" },
+  { name: "Pluto TV — canais grátis", group: OFFICIAL_GROUP, type: "external",
+    url: "https://pluto.tv/br", desc: "Abre no site oficial • grátis com anúncios, sem cadastro" },
+  { name: "+SBT — SBT ao vivo grátis", group: OFFICIAL_GROUP, type: "external",
+    url: "https://maissbt.com", desc: "Abre no site oficial do SBT" },
+  { name: "Bandplay — Band ao vivo grátis", group: OFFICIAL_GROUP, type: "external",
+    url: "https://bandplay.com", desc: "Abre no site oficial da Band • cadastro gratuito" },
+  { name: "RecordPlus — Record ao vivo grátis", group: OFFICIAL_GROUP, type: "external",
+    url: "https://recordplus.com", desc: "Abre no site oficial da Record • plano gratuito ao vivo" },
+  { name: "TV Brasil Play — grátis", group: OFFICIAL_GROUP, type: "external",
+    url: "https://play.ebc.com.br", desc: "Abre no site oficial da EBC • sem cadastro" },
+  { name: "TV Cultura ao vivo (site)", group: OFFICIAL_GROUP, type: "external",
+    url: "https://cultura.uol.com.br/aovivo", desc: "Abre no site oficial da TV Cultura" },
+  { name: "Samsung TV Plus — canais grátis", group: OFFICIAL_GROUP, type: "external",
+    url: "https://www.samsung.com/pt/tvs/smart-tv/samsung-tv-plus/",
+    desc: "No Brasil funciona na Smart TV Samsung • abre a página oficial" }
+].map(c => ({ ...c, official: true, logo: "" }));
 
-    // Proxies CORS públicos de contingência para canais bloqueados no navegador ou links HTTP em HTTPS
-    const CORS_PROXIES = [
-      "https://corsproxy.io/?url=",
-      "https://api.allorigins.win/raw?url="
-    ];
+const $ = id => document.getElementById(id);
+const video = $("video"), ytFrame = $("ytFrame"), videoWrapper = $("videoWrapper");
+const osdBadge = $("osdBadge"), statsPanel = $("statsPanel"), presetSelect = $("presetSelect");
+const openUrlForm = $("openUrlForm"), urlInput = $("urlInput"), fileInput = $("fileInput");
+const seekBar = $("seekBar"), currentTimeEl = $("currentTime"), durationTimeEl = $("durationTime");
+const liveBadge = $("liveBadge"), btnPlayPause = $("btnPlayPause"), btnStop = $("btnStop");
+const btnPrev = $("btnPrev"), btnNext = $("btnNext"), btnMute = $("btnMute");
+const volumeSlider = $("volumeSlider"), qualitySelect = $("qualitySelect");
+const audioSelect = $("audioSelect"), subSelect = $("subSelect"), speedSelect = $("speedSelect");
+const btnSnapshot = $("btnSnapshot"), btnStats = $("btnStats"), btnPip = $("btnPip");
+const btnFullscreen = $("btnFullscreen"), statusText = $("statusText");
+const channelCounter = $("channelCounter"), searchInput = $("searchInput");
+const categorySelect = $("categorySelect"), btnExportList = $("btnExportList");
+const btnClearList = $("btnClearList"), tabAll = $("tabAll"), tabFav = $("tabFav");
+const favCountEl = $("favCount"), channelListEl = $("channelList"), btnInstall = $("btnInstall");
 
-    const PRESET_URLS = {
-      BR: "https://iptv-org.github.io/iptv/countries/br.m3u",
-      POR: "https://iptv-org.github.io/iptv/languages/por.m3u",
-      NEWS: "https://iptv-org.github.io/iptv/categories/news.m3u",
-      SPORTS: "https://iptv-org.github.io/iptv/categories/sports.m3u",
-      MOVIES: "https://iptv-org.github.io/iptv/categories/movies.m3u"
-    };
+let hls = null, channels = [], visibleLimit = PAGE_SIZE, currentChannelIndex = -1;
+let activeTab = "ALL", statsInterval = null, fallbackStage = 0, proxyAttemptIndex = -1;
+let currentActiveUrl = "", currentActiveTitle = "", isYoutubeActive = false;
+let favorites = new Set();
+try { favorites = new Set(JSON.parse(localStorage.getItem("tv_cmtech_favs") || "[]")); } catch (e) {}
 
-    // Transmissões oficiais abertas 24h no YouTube (funcionam sem bloqueio de CORS)
-    const OFFICIAL_YT_CHANNELS = [
-      {
-        name: "Record News (Ao Vivo)",
-        group: "Brasil • TV Aberta & Notícias",
-        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Record_News_logo_2012.svg/200px-Record_News_logo_2012.svg.png",
-        url: "yt:live_stream?channel=UCuiLR4p6wQ3xLEm15pEn1Xw"
-      },
-      {
-        name: "Band Jornalismo (Ao Vivo)",
-        group: "Brasil • TV Aberta & Notícias",
-        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Band_logo_2018.svg/200px-Band_logo_2018.svg.png",
-        url: "yt:live_stream?channel=UCoa-D_fbbDeXqjnRnStsdkg"
-      },
-      {
-        name: "CNN Brasil (Ao Vivo)",
-        group: "Brasil • TV Aberta & Notícias",
-        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/CNN_Brasil_logo.svg/200px-CNN_Brasil_logo.svg.png",
-        url: "yt:live_stream?channel=UCvdwhh_fDyWccR42-rReZLw"
-      },
-      {
-        name: "TV Brasil (Ao Vivo)",
-        group: "Brasil • TV Aberta & Notícias",
-        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/TV_Brasil_logo_2019.svg/200px-TV_Brasil_logo_2019.svg.png",
-        url: "yt:live_stream?channel=UCSv9d0kQegylHWpP83jWSQg"
-      },
-      {
-        name: "Jovem Pan News (Ao Vivo)",
-        group: "Brasil • TV Aberta & Notícias",
-        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Jovem_Pan_News_logo.svg/200px-Jovem_Pan_News_logo.svg.png",
-        url: "yt:live_stream?channel=UCP391YRAjSOdM_bwievgaZA"
-      },
-      {
-        name: "TV Cultura (Ao Vivo)",
-        group: "Brasil • TV Aberta & Notícias",
-        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/TV_Cultura_logo_2015.svg/200px-TV_Cultura_logo_2015.svg.png",
-        url: "yt:live_stream?channel=UCj0932IwE-WFo5srQ5g_l_w"
-      },
-      {
-        name: "TV Senado (Ao Vivo)",
-        group: "Brasil • TV Aberta & Notícias",
-        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/TV_Senado_logo.svg/200px-TV_Senado_logo.svg.png",
-        url: "yt:live_stream?channel=UCLgti7NuK0RuW9wty-fxPjQ"
-      }
-    ];
-
-    function generateTvIconDataUrl(size) {
-      const c = document.createElement("canvas");
-      c.width = size;
-      c.height = size;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#0b0f19";
-      ctx.fillRect(0, 0, size, size);
-      const s = size / 24;
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2 * s;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(8 * s, 3 * s);
-      ctx.lineTo(12 * s, 7 * s);
-      ctx.lineTo(16 * s, 3 * s);
-      ctx.stroke();
-      ctx.fillStyle = "#131a2a";
-      ctx.fillRect(3 * s, 7 * s, 18 * s, 13 * s);
-      ctx.strokeRect(3 * s, 7 * s, 18 * s, 13 * s);
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.moveTo(10 * s, 10.5 * s);
-      ctx.lineTo(16 * s, 13.5 * s);
-      ctx.lineTo(10 * s, 16.5 * s);
-      ctx.closePath();
-      ctx.fill();
-      return c.toDataURL("image/png");
-    }
-
-    function setupPwa() {
-      const icon192 = generateTvIconDataUrl(192);
-      const icon512 = generateTvIconDataUrl(512);
-      const appleLink = document.createElement("link");
-      appleLink.rel = "apple-touch-icon";
-      appleLink.href = icon192;
-      document.head.appendChild(appleLink);
-
-      const manifestObj = {
-        name: "TV Cmtech",
-        short_name: "TV Cmtech",
-        start_url: "./",
-        display: "standalone",
-        orientation: "any",
-        background_color: "#0b0f19",
-        theme_color: "#0b0f19",
-        icons: [
-          { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
-          { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-      const manifestLink = document.createElement("link");
-      manifestLink.rel = "manifest";
-      manifestLink.href = URL.createObjectURL(manifestBlob);
-      document.head.appendChild(manifestLink);
-
-      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-        const swCode = `
-          const CACHE_NAME = "tv-cmtech-v5";
-          self.addEventListener("install", (e) => {
-            e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(["./"]).catch(() => {})));
-            self.skipWaiting();
-          });
-          self.addEventListener("activate", (e) => {
-            e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));
-            self.clients.claim();
-          });
-          self.addEventListener("fetch", (e) => {
-            if (e.request.method !== "GET") return;
-            if (/\\.(m3u8|ts|m4s|mp4|webm|aac|mp3|m3u)($|\\?)/i.test(e.request.url)) return;
-            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-          });
-        `;
-        navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }))).catch(() => {});
-      }
-    }
-
-    let deferredInstallPrompt = null;
-    const btnInstall = document.getElementById("btnInstall");
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      btnInstall.style.display = "inline-flex";
+/* Favoritos permanentes: localStorage + cópia no IndexedDB (vale a mais nova) */
+const idb = {
+  db: null,
+  open() {
+    return new Promise(res => {
+      if (!("indexedDB" in window)) return res(null);
+      const r = indexedDB.open("tv-cmtech", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("kv");
+      r.onsuccess = () => { idb.db = r.result; res(idb.db); };
+      r.onerror = () => res(null);
     });
-    btnInstall.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice;
-      if (outcome === "accepted") setStatus("App TV Cmtech instalado!", "ok");
-      deferredInstallPrompt = null;
-      btnInstall.style.display = "none";
+  },
+  get(key) {
+    return new Promise(res => {
+      if (!idb.db) return res(null);
+      const rq = idb.db.transaction("kv").objectStore("kv").get(key);
+      rq.onsuccess = () => res(rq.result || null);
+      rq.onerror = () => res(null);
     });
-    window.addEventListener("appinstalled", () => {
-      btnInstall.style.display = "none";
-      setStatus("App TV Cmtech instalado com sucesso.", "ok");
-    });
-
-    setupPwa();
-
-    const video = document.getElementById("video");
-    const ytFrame = document.getElementById("ytFrame");
-    const videoWrapper = document.getElementById("videoWrapper");
-    const osdBadge = document.getElementById("osdBadge");
-    const statsPanel = document.getElementById("statsPanel");
-    const presetSelect = document.getElementById("presetSelect");
-    const openUrlForm = document.getElementById("openUrlForm");
-    const urlInput = document.getElementById("urlInput");
-    const fileInput = document.getElementById("fileInput");
-    const seekBar = document.getElementById("seekBar");
-    const currentTimeEl = document.getElementById("currentTime");
-    const durationTimeEl = document.getElementById("durationTime");
-    const liveBadge = document.getElementById("liveBadge");
-    const btnPlayPause = document.getElementById("btnPlayPause");
-    const btnStop = document.getElementById("btnStop");
-    const btnPrev = document.getElementById("btnPrev");
-    const btnNext = document.getElementById("btnNext");
-    const btnMute = document.getElementById("btnMute");
-    const volumeSlider = document.getElementById("volumeSlider");
-    const qualitySelect = document.getElementById("qualitySelect");
-    const audioSelect = document.getElementById("audioSelect");
-    const subSelect = document.getElementById("subSelect");
-    const speedSelect = document.getElementById("speedSelect");
-    const btnSnapshot = document.getElementById("btnSnapshot");
-    const btnStats = document.getElementById("btnStats");
-    const btnPip = document.getElementById("btnPip");
-    const btnFullscreen = document.getElementById("btnFullscreen");
-    const statusText = document.getElementById("statusText");
-    const channelCounter = document.getElementById("channelCounter");
-    const searchInput = document.getElementById("searchInput");
-    const categorySelect = document.getElementById("categorySelect");
-    const btnExportList = document.getElementById("btnExportList");
-    const btnClearList = document.getElementById("btnClearList");
-    const tabAll = document.getElementById("tabAll");
-    const tabFav = document.getElementById("tabFav");
-    const favCountEl = document.getElementById("favCount");
-    const channelListEl = document.getElementById("channelList");
-
-    let hls = null;
-    let channels = [];
-    let visibleLimit = PAGE_SIZE;
-    let currentChannelIndex = -1;
-    let activeTab = "ALL";
-    let favorites = new Set(JSON.parse(localStorage.getItem("tv_cmtech_favs") || "[]"));
-    let statsInterval = null;
-    let fallbackStage = 0;
-    let proxyAttemptIndex = -1;
-    let currentActiveUrl = "";
-    let currentActiveTitle = "";
-    let isYoutubeActive = false;
-
-    function setStatus(msg, type = "") {
-      statusText.textContent = msg;
-      statusText.className = type;
-    }
-
-    function showOsd(text) {
-      osdBadge.textContent = text;
-    }
-
-    function saveFavorites() {
-      localStorage.setItem("tv_cmtech_favs", JSON.stringify([...favorites]));
-      favCountEl.textContent = favorites.size;
-    }
-
-    function persistSession() {
-      try {
-        localStorage.setItem("tv_cmtech_last_preset", presetSelect.value);
-        if (channels.length <= 2500) {
-          localStorage.setItem("tv_cmtech_channels", JSON.stringify(channels));
-        } else {
-          localStorage.removeItem("tv_cmtech_channels");
-        }
-      } catch {}
-    }
-
+  },
+  set(key, val) {
+    if (!idb.db) return;
+    try { idb.db.transaction("kv", "readwrite").objectStore("kv").put(val, key); } catch (e) {}
+  }
+};
+function saveFavorites() {
+  const arr = [...favorites];
+  try { localStorage.setItem("tv_cmtech_favs", JSON.stringify(arr)); } catch (e) {}
+  idb.set("favs", { arr, at: Date.now() });
+  favCountEl.textContent = favorites.size;
+}
+async function restoreFavorites() {
+  await idb.open();
+  const saved = await idb.get("favs");
+  if (saved && Array.isArray(saved.arr) && saved.arr.length) {
+    saved.arr.forEach(u => favorites.add(u));
     saveFavorites();
+    renderChannelList();
+  } else {
+    favCountEl.textContent = favorites.size;
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
 
-    function destroyHls() {
-      if (hls) {
-        hls.destroy();
-        hls = null;
+function setStatus(msg, type) { statusText.textContent = msg; statusText.className = type || ""; }
+function showOsd(text) { osdBadge.textContent = text; }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function persistSession() {
+  try {
+    localStorage.setItem("tv_cmtech_last_preset", presetSelect.value);
+    const pub = channels.filter(c => !c.official);
+    if (pub.length && pub.length <= 2500) localStorage.setItem("tv_cmtech_channels", JSON.stringify(pub));
+    else localStorage.removeItem("tv_cmtech_channels");
+  } catch (e) {}
+}
+</script>
+<script>
+"use strict";
+/* ---------- Player (HLS / nativo / YouTube oficial) ---------- */
+function destroyHls() {
+  if (hls) { hls.destroy(); hls = null; }
+  qualitySelect.innerHTML = '<option value="-1">Qualidade: Auto</option>';
+  audioSelect.style.display = "none"; audioSelect.innerHTML = "";
+  subSelect.style.display = "none"; subSelect.innerHTML = "";
+}
+function stopYoutubeFrame() {
+  isYoutubeActive = false;
+  ytFrame.style.display = "none";
+  ytFrame.removeAttribute("src");
+  video.style.display = "block";
+}
+function extractYoutubeEmbedUrl(rawUrl) {
+  if (rawUrl.startsWith("yt:")) return "https://www.youtube.com/embed/" + rawUrl.slice(3) + "&autoplay=1&rel=0";
+  const m = rawUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/);
+  return m ? "https://www.youtube.com/embed/" + m[1] + "?autoplay=1&rel=0" : null;
+}
+function buildProxiedUrl(targetUrl, proxyIdx) {
+  if (!targetUrl || targetUrl.startsWith("blob:") || proxyIdx < 0 || proxyIdx >= CORS_PROXIES.length) return targetUrl;
+  const prefix = CORS_PROXIES[proxyIdx];
+  return targetUrl.startsWith(prefix) ? targetUrl : prefix + encodeURIComponent(targetUrl);
+}
+function diagnoseHint(url) {
+  if (/^(rtsp|rtmp):\/\//i.test(url)) return "Protocolo RTSP/RTMP não roda direto no navegador.";
+  return "Transmissão temporariamente fora do ar ou com bloqueio de origem. Tente outro canal da lista.";
+}
+function playNativeDirect(url, title, useCors) {
+  destroyHls(); stopYoutubeFrame(); video.pause();
+  if (useCors && !url.startsWith("blob:")) video.crossOrigin = "anonymous";
+  else video.removeAttribute("crossOrigin");
+  video.src = url; video.load();
+  video.play().then(() => {
+    showOsd("No ar: " + title); setStatus("No ar: " + title, "ok");
+  }).catch(() => {
+    if (useCors) { fallbackStage = 2; playNativeDirect(url, title, false); }
+    else setStatus('Falha ao abrir "' + title + '". ' + diagnoseHint(url), "err");
+  });
+}
+function startHlsSession(sourceUrl, title, activeProxyIdx) {
+  destroyHls(); stopYoutubeFrame(); video.pause();
+  video.removeAttribute("src"); video.removeAttribute("crossOrigin"); video.load();
+  const useProxy = activeProxyIdx >= 0 && activeProxyIdx < CORS_PROXIES.length;
+  const resolvedUrl = useProxy ? buildProxiedUrl(sourceUrl, activeProxyIdx) : sourceUrl;
+  hls = new window.Hls({
+    enableWorker: true, lowLatencyMode: false, backBufferLength: 90,
+    maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferHole: 0.5,
+    fragLoadingMaxRetry: 4, fragLoadingRetryDelay: 1000,
+    manifestLoadingMaxRetry: 3, levelLoadingMaxRetry: 3, startLevel: -1,
+    xhrSetup(xhr, reqUrl) {
+      xhr.withCredentials = false;
+      if (useProxy && reqUrl && !reqUrl.startsWith(CORS_PROXIES[activeProxyIdx]) && /^https?:\/\//i.test(reqUrl)) {
+        xhr.open("GET", buildProxiedUrl(reqUrl, activeProxyIdx), true);
       }
-      qualitySelect.innerHTML = '<option value="-1">Qualidade: Auto</option>';
-      audioSelect.style.display = "none";
-      audioSelect.innerHTML = "";
-      subSelect.style.display = "none";
-      subSelect.innerHTML = "";
     }
-
-    function stopYoutubeFrame() {
-      isYoutubeActive = false;
-      ytFrame.style.display = "none";
-      ytFrame.removeAttribute("src");
-      video.style.display = "block";
+  });
+  hls.loadSource(resolvedUrl);
+  hls.attachMedia(video);
+  hls.on(window.Hls.Events.MANIFEST_PARSED, (e, data) => {
+    populateQualities(data.levels || []);
+    const via = useProxy ? " (via proxy)" : "";
+    showOsd("No ar: " + title + via); setStatus("No ar: " + title + via, "ok");
+    video.play().catch(() => setStatus("Clique em Play para iniciar."));
+  });
+  hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, (e, data) => populateAudioTracks(data.audioTracks || []));
+  hls.on(window.Hls.Events.SUBTITLE_TRACKS_UPDATED, (e, data) => populateSubtitles(data.subtitleTracks || []));
+  hls.on(window.Hls.Events.ERROR, (e, data) => {
+    if (!data.fatal) return;
+    if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+      setStatus("Ajustando fluxo de mídia...", "err"); hls.recoverMediaError(); return;
     }
-
-    function extractYoutubeEmbedUrl(rawUrl) {
-      if (rawUrl.startsWith("yt:")) {
-        return `https://www.youtube.com/embed/${rawUrl.slice(3)}&autoplay=1&rel=0`;
-      }
-      const watchMatch = rawUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/);
-      if (watchMatch) {
-        return `https://www.youtube.com/embed/${watchMatch[1]}?autoplay=1&rel=0`;
-      }
-      return null;
-    }
-
-    function buildProxiedUrl(targetUrl, proxyIdx) {
-      if (!targetUrl || targetUrl.startsWith("blob:") || proxyIdx < 0 || proxyIdx >= CORS_PROXIES.length) {
-        return targetUrl;
-      }
-      const prefix = CORS_PROXIES[proxyIdx];
-      if (targetUrl.startsWith(prefix)) return targetUrl;
-      return prefix + encodeURIComponent(targetUrl);
-    }
-
-    function diagnoseHint(url) {
-      if (/^(rtsp|rtmp):\/\//i.test(url)) {
-        return "Protocolo RTSP/RTMP não roda direto no navegador.";
-      }
-      return "Transmissão temporariamente fora do ar ou com bloqueio rígido de origem.";
-    }
-
-    function playNativeDirect(url, title, useCors = false) {
+    if (proxyAttemptIndex + 1 < CORS_PROXIES.length && !sourceUrl.startsWith("blob:")) {
+      proxyAttemptIndex++;
+      setStatus("Contornando bloqueio CORS/HTTP (proxy " + (proxyAttemptIndex + 1) + "/" + CORS_PROXIES.length + ")...");
+      startHlsSession(sourceUrl, title, proxyAttemptIndex);
+    } else if (fallbackStage === 0) {
+      fallbackStage = 1; setStatus("Tentando modo de reprodução nativo...");
+      playNativeDirect(sourceUrl, title, false);
+    } else {
+      setStatus('Sinal indisponível para "' + title + '". ' + diagnoseHint(sourceUrl), "err");
       destroyHls();
-      stopYoutubeFrame();
-      video.pause();
-      if (useCors && !url.startsWith("blob:")) {
-        video.crossOrigin = "anonymous";
+    }
+  });
+}
+function playMedia(url, title) {
+  if (!url) return;
+  title = title || "Canal";
+  currentActiveUrl = url; currentActiveTitle = title;
+  fallbackStage = 0; proxyAttemptIndex = -1;
+  showOsd("Sintonizando: " + title); setStatus("Sintonizando " + title + "...");
+  persistSession();
+  const ytEmbed = extractYoutubeEmbedUrl(url);
+  if (ytEmbed) {
+    destroyHls(); video.pause(); video.removeAttribute("src");
+    video.style.display = "none"; ytFrame.style.display = "block"; ytFrame.src = ytEmbed;
+    isYoutubeActive = true;
+    liveBadge.style.display = "inline-block"; durationTimeEl.textContent = "AO VIVO";
+    showOsd("No ar (YouTube oficial): " + title);
+    setStatus("No ar: " + title + " (transmissão oficial no YouTube)", "ok");
+    return;
+  }
+  const isDirectFile = /\.(mp4|webm|ogg|mp3|wav|m4v)($|\?)/i.test(url) || url.startsWith("blob:");
+  if (location.protocol === "https:" && /^http:\/\//i.test(url)) {
+    proxyAttemptIndex = 0; setStatus("Adaptando link HTTP para HTTPS seguro...");
+  }
+  if (!isDirectFile && window.Hls && window.Hls.isSupported()) startHlsSession(url, title, proxyAttemptIndex);
+  else playNativeDirect(url, title, !url.startsWith("blob:"));
+}
+function openExternal(ch) {
+  window.open(ch.url, "_blank", "noopener");
+  showOsd(ch.name);
+  setStatus(ch.name + " — abriu no site oficial em nova guia. " + (ch.desc || ""), "ok");
+}
+video.addEventListener("error", () => {
+  if (!currentActiveUrl || isYoutubeActive) return;
+  if (fallbackStage === 0) { fallbackStage = 1; playNativeDirect(currentActiveUrl, currentActiveTitle, false); }
+  else if (fallbackStage === 1 && video.hasAttribute("crossOrigin")) {
+    fallbackStage = 2; playNativeDirect(currentActiveUrl, currentActiveTitle, false);
+  }
+});
+function populateQualities(levels) {
+  qualitySelect.innerHTML = '<option value="-1">Qualidade: Auto</option>';
+  levels.forEach((lvl, i) => {
+    const o = document.createElement("option"); o.value = i;
+    o.textContent = (lvl.height ? lvl.height + "p" : "Nível " + (i + 1)) +
+      (lvl.bitrate ? " (" + Math.round(lvl.bitrate / 1000) + " kbps)" : "");
+    qualitySelect.appendChild(o);
+  });
+}
+function populateAudioTracks(tracks) {
+  if (!tracks || tracks.length <= 1) { audioSelect.style.display = "none"; return; }
+  audioSelect.innerHTML = "";
+  tracks.forEach((t, i) => {
+    const o = document.createElement("option"); o.value = i;
+    o.textContent = "Áudio: " + (t.name || t.lang || "Faixa " + (i + 1));
+    audioSelect.appendChild(o);
+  });
+  audioSelect.style.display = "inline-block";
+}
+function populateSubtitles(tracks) {
+  if (!tracks || !tracks.length) { subSelect.style.display = "none"; return; }
+  subSelect.innerHTML = '<option value="-1">Legenda: Off</option>';
+  tracks.forEach((t, i) => {
+    const o = document.createElement("option"); o.value = i;
+    o.textContent = "Legenda: " + (t.name || t.lang || "CC " + (i + 1));
+    subSelect.appendChild(o);
+  });
+  subSelect.style.display = "inline-block";
+}
+</script>
+<script>
+"use strict";
+/* ---------- Lista: oficiais fixos no topo + listas públicas ---------- */
+function parseM3UContent(content, tagPrefix) {
+  const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const parsed = []; let meta = null;
+  for (const line of lines) {
+    if (line.startsWith("#EXTINF:")) {
+      const i = line.indexOf(",");
+      const name = i !== -1 ? line.slice(i + 1).trim() : "Canal sem nome";
+      const header = i !== -1 ? line.slice(0, i) : line;
+      const logo = header.match(/tvg-logo="([^"]*)"/i);
+      const grp = header.match(/group-title="([^"]*)"/i);
+      const raw = grp && grp[1] ? grp[1] : "Geral";
+      meta = { name: name || "Canal sem nome", logo: logo ? logo[1] : "",
+               group: tagPrefix ? tagPrefix + " • " + raw : raw };
+    } else if (!line.startsWith("#")) {
+      parsed.push({ name: (meta && meta.name) || "Canal " + (parsed.length + 1),
+                    logo: (meta && meta.logo) || "",
+                    group: (meta && meta.group) || tagPrefix || "Geral",
+                    url: line, type: "stream" });
+      meta = null;
+    }
+  }
+  return parsed;
+}
+function loadChannels(publicList) {
+  const seen = new Set();
+  const pub = (publicList || []).filter(ch => {
+    if (!ch.url || seen.has(ch.url)) return false;
+    seen.add(ch.url); return true;
+  });
+  /* Oficiais sempre primeiro, mesmo se a lista pública trouxer o mesmo canal */
+  channels = OFFICIAL_CHANNELS.concat(pub.filter(ch => !OFFICIAL_CHANNELS.some(o => o.url === ch.url)));
+  visibleLimit = PAGE_SIZE;
+  if (currentChannelIndex >= channels.length) currentChannelIndex = -1;
+  updateCategories(); renderChannelList();
+  channelCounter.textContent = channels.length + " canal(is)";
+  persistSession();
+}
+function updateCategories() {
+  const groups = [...new Set(channels.map(c => c.group))].sort((a, b) =>
+    a === OFFICIAL_GROUP ? -1 : b === OFFICIAL_GROUP ? 1 : a.localeCompare(b, "pt-BR"));
+  const keep = categorySelect.value;
+  categorySelect.innerHTML = '<option value="ALL">Todas as categorias</option>';
+  groups.forEach(g => {
+    const o = document.createElement("option"); o.value = g; o.textContent = g;
+    categorySelect.appendChild(o);
+  });
+  if (groups.includes(keep)) categorySelect.value = keep;
+}
+function getFilteredChannels() {
+  const term = searchInput.value.trim().toLowerCase();
+  const cat = categorySelect.value;
+  return channels.map((ch, idx) => ({ ...ch, originalIndex: idx })).filter(ch => {
+    if (activeTab === "FAV" && !favorites.has(ch.url)) return false;
+    if (cat !== "ALL" && ch.group !== cat) return false;
+    if (term && !(ch.name + " " + ch.group + " " + (ch.desc || "")).toLowerCase().includes(term)) return false;
+    return true;
+  });
+}
+function channelItem(ch) {
+  const item = document.createElement("div");
+  item.className = "channel-item" + (ch.official ? " official" : "") +
+    (ch.originalIndex === currentChannelIndex ? " active" : "");
+  const logoWrap = document.createElement("div"); logoWrap.className = "ch-logo";
+  if (ch.logo) {
+    const img = document.createElement("img");
+    img.src = ch.logo; img.loading = "lazy"; img.alt = "";
+    img.onerror = () => { img.remove(); logoWrap.textContent = ch.name.slice(0, 2).toUpperCase(); };
+    logoWrap.appendChild(img);
+  } else logoWrap.textContent = ch.name.replace(/^[^A-Za-zÀ-ÿ]+/, "").slice(0, 2).toUpperCase() || "TV";
+  const badge = ch.type === "external"
+    ? '<span class="badge badge-ext">SITE OFICIAL ↗</span>'
+    : ch.type === "yt" ? '<span class="badge badge-yt">AO VIVO</span>'
+    : '<span class="badge badge-free">ABERTO/PÚBLICO</span>';
+  const info = document.createElement("div"); info.className = "ch-info";
+  info.innerHTML = '<div class="ch-name" title="' + esc(ch.name) + '">' + esc(ch.name) + badge + "</div>" +
+    '<div class="ch-group" title="' + esc(ch.desc || ch.group) + '">' + esc(ch.desc || ch.group) + "</div>";
+  const favBtn = document.createElement("button");
+  favBtn.type = "button";
+  favBtn.className = "fav-btn" + (favorites.has(ch.url) ? " is-fav" : "");
+  favBtn.textContent = favorites.has(ch.url) ? "★" : "☆";
+  favBtn.title = "Favoritar (fica salvo no aparelho)";
+  favBtn.onclick = e => {
+    e.stopPropagation();
+    favorites.has(ch.url) ? favorites.delete(ch.url) : favorites.add(ch.url);
+    saveFavorites(); renderChannelList();
+  };
+  item.appendChild(logoWrap); item.appendChild(info); item.appendChild(favBtn);
+  item.onclick = () => selectChannelByIndex(ch.originalIndex);
+  return item;
+}
+function renderChannelList() {
+  const filtered = getFilteredChannels();
+  channelListEl.innerHTML = "";
+  if (!filtered.length) {
+    channelListEl.innerHTML = '<div class="empty-list">Nenhum canal encontrado.' +
+      (activeTab === "FAV" ? "<br>Toque na ☆ de um canal para favoritar." : "") + "</div>";
+    return;
+  }
+  const officials = filtered.filter(c => c.official);
+  const rest = filtered.filter(c => !c.official);
+  if (officials.length) {
+    const t = document.createElement("div"); t.className = "section-title";
+    t.textContent = "⭐ Canais gratuitos oficiais";
+    channelListEl.appendChild(t);
+    const n = document.createElement("div"); n.className = "section-note";
+    n.textContent = "Globo e os apps das emissoras abrem no site oficial (grátis, alguns com cadastro). " +
+      "Os marcados AO VIVO tocam aqui pelo YouTube oficial.";
+    channelListEl.appendChild(n);
+    officials.forEach(ch => channelListEl.appendChild(channelItem(ch)));
+  }
+  if (rest.length) {
+    const t = document.createElement("div"); t.className = "section-title";
+    t.textContent = "📡 Canais abertos/públicos (listas iptv-org)";
+    channelListEl.appendChild(t);
+    rest.slice(0, visibleLimit).forEach(ch => channelListEl.appendChild(channelItem(ch)));
+    if (rest.length > visibleLimit) {
+      const more = document.createElement("button");
+      more.type = "button"; more.className = "load-more-btn";
+      more.textContent = "Mostrar mais (" + (rest.length - visibleLimit) + " restantes)";
+      more.onclick = () => { visibleLimit += PAGE_SIZE; renderChannelList(); };
+      channelListEl.appendChild(more);
+    }
+  }
+}
+function selectChannelByIndex(index) {
+  if (index < 0 || index >= channels.length) return;
+  currentChannelIndex = index;
+  const ch = channels[index];
+  renderChannelList();
+  if (ch.type === "external") openExternal(ch);
+  else playMedia(ch.url, ch.name);
+}
+function stepChannel(dir) {
+  const playable = channels.map((c, i) => i).filter(i => channels[i].type !== "external");
+  if (!playable.length) return;
+  let pos = playable.indexOf(currentChannelIndex);
+  pos = pos === -1 ? (dir > 0 ? 0 : playable.length - 1)
+                   : (pos + dir + playable.length) % playable.length;
+  selectChannelByIndex(playable[pos]);
+}
+async function fetchAndParseList(url, prefix) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error("HTTP " + resp.status);
+  return parseM3UContent(await resp.text(), prefix);
+}
+async function loadMultipleLists(sources, label) {
+  setStatus("Baixando " + label + "...");
+  showOsd("⭐ Oficiais prontos — carregando " + label + "...");
+  loadChannels([]); /* oficiais já aparecem enquanto baixa */
+  try {
+    const results = await Promise.allSettled(sources.map(s => fetchAndParseList(s.url, s.prefix)));
+    let combined = [];
+    results.forEach(r => { if (r.status === "fulfilled") combined = combined.concat(r.value); });
+    loadChannels(combined);
+    if (combined.length) {
+      setStatus(label + " carregado (" + channels.length + " canais, oficiais no topo). Clique em um canal.", "ok");
+      showOsd("Pronto (" + channels.length + " canais) — selecione um canal");
+    } else {
+      setStatus("Listas públicas não carregaram agora, mas os canais gratuitos oficiais estão no topo.", "err");
+      showOsd("⭐ Canais gratuitos oficiais prontos");
+    }
+  } catch (e) {
+    setStatus("Erro de conexão nas listas públicas. Os oficiais continuam no topo.", "err");
+  }
+}
+async function handleOpenUrl(rawUrl) {
+  const url = rawUrl.trim();
+  if (!url) return;
+  if (/\.m3u($|\?)/i.test(url)) { await loadMultipleLists([{ url, prefix: "" }], "lista selecionada"); return; }
+  playMedia(url, url);
+}
+function applyPreset(val) {
+  if (val === "COMBO") {
+    urlInput.value = PRESET_URLS.BR;
+    loadMultipleLists([{ url: PRESET_URLS.BR, prefix: "Brasil" },
+                       { url: PRESET_URLS.POR, prefix: "Português" }],
+                      "Brasil + Português (abertos/públicos)");
+  } else if (val === "OFFICIAL") {
+    loadChannels([]);
+    setStatus("Só canais gratuitos oficiais (" + channels.length + ").", "ok");
+    showOsd("⭐ Canais gratuitos oficiais");
+  } else if (val === "YT_ONLY") {
+    loadChannels([]);
+    categorySelect.value = OFFICIAL_GROUP;
+    searchInput.value = "";
+    renderChannelList();
+    setStatus("Oficiais no topo: os marcados AO VIVO tocam aqui pelo YouTube oficial.", "ok");
+  } else if (val === "ALL_COMBO") {
+    urlInput.value = PRESET_URLS.BR;
+    loadMultipleLists([{ url: PRESET_URLS.BR, prefix: "Brasil" },
+                       { url: PRESET_URLS.POR, prefix: "Português" },
+                       { url: PRESET_URLS.NEWS, prefix: "Notícias" },
+                       { url: PRESET_URLS.SPORTS, prefix: "Esportes" },
+                       { url: PRESET_URLS.MOVIES, prefix: "Filmes" }],
+                      "todas as listas públicas");
+  } else {
+    urlInput.value = val;
+    handleOpenUrl(val);
+  }
+}
+presetSelect.addEventListener("change", () => applyPreset(presetSelect.value));
+</script>
+<script>
+"use strict";
+/* ---------- Arquivo, arrastar, controles ---------- */
+function handleLocalFile(file) {
+  if (!file) return;
+  if (/\.(m3u|m3u8|txt)$/i.test(file.name)) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "");
+      const list = parseM3UContent(text, "");
+      if (list.length) {
+        loadChannels(list);
+        setStatus('Lista "' + file.name + '" carregada (' + list.length + " canais + oficiais no topo).", "ok");
       } else {
-        video.removeAttribute("crossOrigin");
-      }
-      video.src = url;
-      video.load();
-      video.play()
-        .then(() => {
-          showOsd(`No ar: ${title}`);
-          setStatus(`No ar: ${title}`, "ok");
-        })
-        .catch(() => {
-          if (useCors) {
-            fallbackStage = 2;
-            playNativeDirect(url, title, false);
-          } else {
-            setStatus(`Falha ao abrir "${title}". ${diagnoseHint(url)}`, "err");
-          }
-        });
-    }
-
-    function startHlsSession(sourceUrl, title, activeProxyIdx = -1) {
-      destroyHls();
-      stopYoutubeFrame();
-      video.pause();
-      video.removeAttribute("src");
-      video.removeAttribute("crossOrigin");
-      video.load();
-
-      const useProxy = activeProxyIdx >= 0 && activeProxyIdx < CORS_PROXIES.length;
-      const resolvedUrl = useProxy ? buildProxiedUrl(sourceUrl, activeProxyIdx) : sourceUrl;
-
-      hls = new window.Hls({
-        enableWorker: true,
-        lowLatencyMode: false,
-        backBufferLength: 90,
-        maxBufferLength: 60,
-        maxMaxBufferLength: 120,
-        maxBufferHole: 0.5,
-        fragLoadingMaxRetry: 4,
-        fragLoadingRetryDelay: 1000,
-        manifestLoadingMaxRetry: 3,
-        levelLoadingMaxRetry: 3,
-        startLevel: -1,
-        xhrSetup: function (xhr, reqUrl) {
-          xhr.withCredentials = false;
-          // Se o proxy estiver ativo, garante que sub-playlists e segmentos .ts também passem pelo proxy
-          if (useProxy && reqUrl && !reqUrl.startsWith(CORS_PROXIES[activeProxyIdx]) && /^https?:\/\//i.test(reqUrl)) {
-            xhr.open("GET", buildProxiedUrl(reqUrl, activeProxyIdx), true);
-          }
-        }
-      });
-
-      hls.loadSource(resolvedUrl);
-      hls.attachMedia(video);
-
-      hls.on(window.Hls.Events.MANIFEST_PARSED, (_e, data) => {
-        populateQualities(data.levels || []);
-        const viaLabel = useProxy ? " (via Proxy CORS)" : "";
-        showOsd(`No ar: ${title}${viaLabel}`);
-        setStatus(`No ar: ${title}${viaLabel}`, "ok");
-        video.play().catch(() => setStatus("Clique em Play para iniciar."));
-      });
-
-      hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, (_e, data) => {
-        populateAudioTracks(data.audioTracks || []);
-      });
-
-      hls.on(window.Hls.Events.SUBTITLE_TRACKS_UPDATED, (_e, data) => {
-        populateSubtitles(data.subtitleTracks || []);
-      });
-
-      hls.on(window.Hls.Events.ERROR, (_e, data) => {
-        if (data.fatal) {
-          if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-            setStatus("Ajustando fluxo de mídia...", "err");
-            hls.recoverMediaError();
-            return;
-          }
-
-          // Tenta automaticamente os proxies CORS antes de desistir
-          if (proxyAttemptIndex + 1 < CORS_PROXIES.length && !sourceUrl.startsWith("blob:")) {
-            proxyAttemptIndex++;
-            setStatus(`Contornando bloqueio CORS/HTTP (Proxy ${proxyAttemptIndex + 1}/${CORS_PROXIES.length})...`);
-            startHlsSession(sourceUrl, title, proxyAttemptIndex);
-          } else if (fallbackStage === 0) {
-            fallbackStage = 1;
-            setStatus("Tentando modo de reprodução nativo...");
-            playNativeDirect(sourceUrl, title, false);
-          } else {
-            setStatus(`Sinal indisponível para "${title}". ${diagnoseHint(sourceUrl)}`, "err");
-            destroyHls();
-          }
-        }
-      });
-    }
-
-    function playMedia(url, title = "Canal") {
-      if (!url) return;
-      currentActiveUrl = url;
-      currentActiveTitle = title;
-      fallbackStage = 0;
-      proxyAttemptIndex = -1;
-
-      showOsd(`Sintonizando: ${title}`);
-      setStatus(`Sintonizando ${title}...`);
-      persistSession();
-
-      // Verifica se é canal/link do YouTube Live
-      const ytEmbed = extractYoutubeEmbedUrl(url);
-      if (ytEmbed) {
-        destroyHls();
-        video.pause();
-        video.removeAttribute("src");
-        video.style.display = "none";
-        ytFrame.style.display = "block";
-        ytFrame.src = ytEmbed;
-        isYoutubeActive = true;
-        liveBadge.style.display = "inline-block";
-        durationTimeEl.textContent = "AO VIVO";
-        showOsd(`No ar (YouTube): ${title}`);
-        setStatus(`No ar: ${title} (Transmissão Oficial YouTube)`, "ok");
-        return;
-      }
-
-      const isDirectFile = /\.(mp4|webm|ogg|mp3|wav|m4v)($|\?)/i.test(url) || url.startsWith("blob:");
-
-      // Se a página está em HTTPS e o canal é HTTP, inicia já pelo Proxy 0 para evitar Mixed Content
-      const startsWithInsecureHttp = location.protocol === "https:" && /^http:\/\//i.test(url);
-      if (startsWithInsecureHttp) {
-        proxyAttemptIndex = 0;
-        setStatus(`Adaptando link HTTP para HTTPS seguro...`);
-      }
-
-      if (!isDirectFile && window.Hls && window.Hls.isSupported()) {
-        startHlsSession(url, title, proxyAttemptIndex);
-      } else {
-        playNativeDirect(url, title, !url.startsWith("blob:"));
-      }
-    }
-
-    video.addEventListener("error", () => {
-      if (!currentActiveUrl || isYoutubeActive) return;
-      if (fallbackStage === 0) {
-        fallbackStage = 1;
-        playNativeDirect(currentActiveUrl, currentActiveTitle, false);
-      } else if (fallbackStage === 1 && video.hasAttribute("crossOrigin")) {
-        fallbackStage = 2;
-        playNativeDirect(currentActiveUrl, currentActiveTitle, false);
-      }
-    });
-
-    function populateQualities(levels) {
-      qualitySelect.innerHTML = '<option value="-1">Qualidade: Auto</option>';
-      levels.forEach((lvl, index) => {
-        const opt = document.createElement("option");
-        opt.value = index;
-        const height = lvl.height ? `${lvl.height}p` : `Nível ${index + 1}`;
-        const kbps = lvl.bitrate ? ` (${Math.round(lvl.bitrate / 1000)} kbps)` : "";
-        opt.textContent = `${height}${kbps}`;
-        qualitySelect.appendChild(opt);
-      });
-    }
-
-    function populateAudioTracks(tracks) {
-      if (!tracks || tracks.length <= 1) {
-        audioSelect.style.display = "none";
-        return;
-      }
-      audioSelect.innerHTML = "";
-      tracks.forEach((t, idx) => {
-        const opt = document.createElement("option");
-        opt.value = idx;
-        opt.textContent = `Áudio: ${t.name || t.lang || `Faixa ${idx + 1}`}`;
-        audioSelect.appendChild(opt);
-      });
-      audioSelect.style.display = "inline-block";
-    }
-
-    function populateSubtitles(tracks) {
-      if (!tracks || tracks.length === 0) {
-        subSelect.style.display = "none";
-        return;
-      }
-      subSelect.innerHTML = '<option value="-1">Legenda: Off</option>';
-      tracks.forEach((t, idx) => {
-        const opt = document.createElement("option");
-        opt.value = idx;
-        opt.textContent = `Legenda: ${t.name || t.lang || `CC ${idx + 1}`}`;
-        subSelect.appendChild(opt);
-      });
-      subSelect.style.display = "inline-block";
-    }
-
-    function parseM3UContent(content, tagPrefix = "") {
-      const lines = content.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      const parsed = [];
-      let meta = null;
-      for (const line of lines) {
-        if (line.startsWith("#EXTINF:")) {
-          const commaIdx = line.indexOf(",");
-          const name = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "Canal sem nome";
-          const header = commaIdx !== -1 ? line.slice(0, commaIdx) : line;
-          const logoMatch = header.match(/tvg-logo="([^"]*)"/i);
-          const groupMatch = header.match(/group-title="([^"]*)"/i);
-          const rawGroup = groupMatch && groupMatch[1] ? groupMatch[1] : "Geral";
-          meta = {
-            name: name || "Canal sem nome",
-            logo: logoMatch ? logoMatch[1] : "",
-            group: tagPrefix ? `${tagPrefix} • ${rawGroup}` : rawGroup
-          };
-        } else if (!line.startsWith("#")) {
-          parsed.push({
-            name: meta?.name || `Canal ${parsed.length + 1}`,
-            logo: meta?.logo || "",
-            group: meta?.group || (tagPrefix || "Geral"),
-            url: line
-          });
-          meta = null;
-        }
-      }
-      return parsed;
-    }
-
-    function loadChannels(list, autoPlayFirst = false) {
-      const seen = new Set();
-      channels = list.filter((ch) => {
-        if (seen.has(ch.url)) return false;
-        seen.add(ch.url);
-        return true;
-      });
-
-      visibleLimit = PAGE_SIZE;
-      currentChannelIndex = -1;
-      updateCategories();
-      renderChannelList();
-      channelCounter.textContent = `${channels.length} canal(is)`;
-      persistSession();
-      if (autoPlayFirst && channels.length > 0) {
-        selectChannelByIndex(0);
-      }
-    }
-
-    function updateCategories() {
-      const groups = [...new Set(channels.map((c) => c.group))].sort();
-      categorySelect.innerHTML = '<option value="ALL">Todas as categorias</option>';
-      groups.forEach((g) => {
-        const opt = document.createElement("option");
-        opt.value = g;
-        opt.textContent = g;
-        categorySelect.appendChild(opt);
-      });
-    }
-
-    function getFilteredChannels() {
-      const term = searchInput.value.trim().toLowerCase();
-      const selectedCat = categorySelect.value;
-
-      return channels
-        .map((ch, idx) => ({ ...ch, originalIndex: idx }))
-        .filter((ch) => {
-          if (activeTab === "FAV" && !favorites.has(ch.url)) return false;
-          if (selectedCat !== "ALL" && ch.group !== selectedCat) return false;
-          if (term && !ch.name.toLowerCase().includes(term) && !ch.group.toLowerCase().includes(term)) {
-            return false;
-          }
-          return true;
-        });
-    }
-
-    function renderChannelList() {
-      const filtered = getFilteredChannels();
-      channelListEl.innerHTML = "";
-
-      if (filtered.length === 0) {
-        channelListEl.innerHTML = `<div class="empty-list">Nenhum canal encontrado.</div>`;
-        return;
-      }
-
-      const slice = filtered.slice(0, visibleLimit);
-
-      slice.forEach((ch) => {
-        const item = document.createElement("div");
-        item.className = "channel-item" + (ch.originalIndex === currentChannelIndex ? " active" : "");
-
-        const logoWrap = document.createElement("div");
-        logoWrap.className = "ch-logo";
-        if (ch.logo) {
-          const img = document.createElement("img");
-          img.src = ch.logo;
-          img.className = "ch-logo";
-          img.loading = "lazy";
-          img.onerror = () => {
-            img.remove();
-            logoWrap.textContent = ch.name.slice(0, 2).toUpperCase();
-          };
-          logoWrap.appendChild(img);
-        } else {
-          logoWrap.textContent = ch.name.slice(0, 2).toUpperCase();
-        }
-
-        const isYt = ch.url.startsWith("yt:");
-        const ytTag = isYt ? `<span class="badge-yt">AO VIVO</span>` : "";
-
-        const info = document.createElement("div");
-        info.className = "ch-info";
-        info.innerHTML = `<div class="ch-name" title="${ch.name}">${ch.name}${ytTag}</div><div class="ch-group">${ch.group}</div>`;
-
-        const favBtn = document.createElement("button");
-        favBtn.type = "button";
-        favBtn.className = "fav-btn" + (favorites.has(ch.url) ? " is-fav" : "");
-        favBtn.textContent = favorites.has(ch.url) ? "★" : "☆";
-        favBtn.onclick = (e) => {
-          e.stopPropagation();
-          favorites.has(ch.url) ? favorites.delete(ch.url) : favorites.add(ch.url);
-          saveFavorites();
-          renderChannelList();
-        };
-
-        item.appendChild(logoWrap);
-        item.appendChild(info);
-        item.appendChild(favBtn);
-        item.onclick = () => selectChannelByIndex(ch.originalIndex);
-        channelListEl.appendChild(item);
-      });
-
-      if (filtered.length > visibleLimit) {
-        const moreBtn = document.createElement("button");
-        moreBtn.type = "button";
-        moreBtn.className = "load-more-btn";
-        moreBtn.textContent = `Mostrar mais (${filtered.length - visibleLimit} restantes)`;
-        moreBtn.onclick = () => {
-          visibleLimit += PAGE_SIZE;
-          renderChannelList();
-        };
-        channelListEl.appendChild(moreBtn);
-      }
-    }
-
-    function selectChannelByIndex(index) {
-      if (index < 0 || index >= channels.length) return;
-      currentChannelIndex = index;
-      const ch = channels[index];
-      renderChannelList();
-      playMedia(ch.url, ch.name);
-    }
-
-    async function fetchAndParseList(url, prefix = "") {
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const text = await resp.text();
-      return parseM3UContent(text, prefix);
-    }
-
-    async function loadMultipleLists(sources, label, includeOfficialYt = true) {
-      setStatus(`Baixando ${label}...`);
-      showOsd(`Carregando ${label}...`);
-      try {
-        const results = await Promise.allSettled(
-          sources.map((src) => fetchAndParseList(src.url, src.prefix))
-        );
-        let combined = includeOfficialYt ? [...OFFICIAL_YT_CHANNELS] : [];
-        results.forEach((res) => {
-          if (res.status === "fulfilled") {
-            combined = combined.concat(res.value);
-          }
-        });
-        if (combined.length > 0) {
-          loadChannels(combined, false);
-          setStatus(`${label} carregado (${channels.length} canais únicos). Clique em um canal para assistir.`, "ok");
-          showOsd(`Pronto (${channels.length} canais) — Selecione um canal`);
-        } else {
-          setStatus("Não foi possível carregar as listas no momento.", "err");
-        }
-      } catch {
-        setStatus("Erro de conexão ao baixar as listas.", "err");
-      }
-    }
-
-    async function handleOpenUrl(rawUrl) {
-      const url = rawUrl.trim();
-      if (!url) return;
-
-      if (/\.m3u($|\?)/i.test(url)) {
-        await loadMultipleLists([{ url, prefix: "" }], "lista selecionada", false);
-        return;
-      }
-
-      playMedia(url, url);
-    }
-
-    presetSelect.addEventListener("change", () => {
-      const val = presetSelect.value;
-      if (val === "COMBO") {
-        urlInput.value = PRESET_URLS.BR;
-        loadMultipleLists(
-          [
-            { url: PRESET_URLS.BR, prefix: "Brasil" },
-            { url: PRESET_URLS.POR, prefix: "Português" }
-          ],
-          "Pacote Brasil + Português + Ao Vivo",
-          true
-        );
-      } else if (val === "YT_ONLY") {
-        loadChannels([...OFFICIAL_YT_CHANNELS], false);
-        setStatus(`Canais Oficiais Ao Vivo carregados (${channels.length} canais).`, "ok");
-        showOsd(`Pronto (${channels.length} canais) — Selecione um canal`);
-      } else if (val === "ALL_COMBO") {
-        urlInput.value = PRESET_URLS.BR;
-        loadMultipleLists(
-          [
-            { url: PRESET_URLS.BR, prefix: "Brasil" },
-            { url: PRESET_URLS.POR, prefix: "Português" },
-            { url: PRESET_URLS.NEWS, prefix: "Notícias" },
-            { url: PRESET_URLS.SPORTS, prefix: "Esportes" },
-            { url: PRESET_URLS.MOVIES, prefix: "Filmes" }
-          ],
-          "Todas as Listas Públicas",
-          true
-        );
-      } else {
-        urlInput.value = val;
-        handleOpenUrl(val);
-      }
-    });
-
-    function handleLocalFile(file) {
-      if (!file) return;
-      if (/\.(m3u|m3u8|txt)$/i.test(file.name)) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const text = String(reader.result || "");
-          const list = parseM3UContent(text);
-          if (list.length > 0) {
-            loadChannels(list, false);
-            setStatus(`Lista "${file.name}" carregada (${list.length} canais).`, "ok");
-          } else {
-            const firstUrl = text.split(/\r?\n/).map((l) => l.trim()).find((l) => l && !l.startsWith("#"));
-            firstUrl ? playMedia(firstUrl, file.name) : setStatus("Nenhum link válido no arquivo.", "err");
-          }
-        };
-        reader.readAsText(file);
-      } else {
-        playMedia(URL.createObjectURL(file), file.name);
-      }
-    }
-
-    openUrlForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      handleOpenUrl(urlInput.value);
-    });
-
-    fileInput.addEventListener("change", (e) => handleLocalFile(e.target.files?.[0]));
-
-    videoWrapper.addEventListener("dragover", (e) => { e.preventDefault(); videoWrapper.classList.add("dragover"); });
-    videoWrapper.addEventListener("dragleave", () => videoWrapper.classList.remove("dragover"));
-    videoWrapper.addEventListener("drop", (e) => {
-      e.preventDefault();
-      videoWrapper.classList.remove("dragover");
-      if (e.dataTransfer?.files?.[0]) handleLocalFile(e.dataTransfer.files[0]);
-    });
-
-    function formatTime(sec) {
-      if (!isFinite(sec) || sec < 0) return "00:00";
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = Math.floor(sec % 60);
-      return h > 0
-        ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
-        : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    }
-
-    btnPlayPause.onclick = () => {
-      if (isYoutubeActive) return setStatus("Use os controles do próprio player do YouTube na tela.");
-      video.paused ? video.play() : video.pause();
-    };
-    video.onplay = () => { btnPlayPause.textContent = "⏸ Pause"; };
-    video.onpause = () => { btnPlayPause.textContent = "▶ Play"; };
-
-    btnStop.onclick = () => {
-      currentActiveUrl = "";
-      destroyHls();
-      stopYoutubeFrame();
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      seekBar.value = 0;
-      currentTimeEl.textContent = "00:00";
-      durationTimeEl.textContent = "00:00";
-      liveBadge.style.display = "none";
-      showOsd("TV Cmtech — Parado");
-      setStatus("Reprodução interrompida.");
-    };
-
-    btnPrev.onclick = () => { if (channels.length) selectChannelByIndex((currentChannelIndex - 1 + channels.length) % channels.length); };
-    btnNext.onclick = () => { if (channels.length) selectChannelByIndex((currentChannelIndex + 1) % channels.length); };
-
-    btnMute.onclick = () => {
-      video.muted = !video.muted;
-      btnMute.textContent = video.muted || video.volume === 0 ? "🔇" : "🔊";
-    };
-
-    volumeSlider.oninput = () => {
-      video.volume = parseFloat(volumeSlider.value);
-      video.muted = video.volume === 0;
-      btnMute.textContent = video.muted ? "🔇" : "🔊";
-    };
-
-    video.ontimeupdate = () => {
-      if (!isFinite(video.duration) || video.duration === 0) {
-        liveBadge.style.display = "inline-block";
-        durationTimeEl.textContent = "AO VIVO";
-        currentTimeEl.textContent = formatTime(video.currentTime);
-        seekBar.value = 100;
-      } else {
-        liveBadge.style.display = "none";
-        durationTimeEl.textContent = formatTime(video.duration);
-        currentTimeEl.textContent = formatTime(video.currentTime);
-        seekBar.value = (video.currentTime / video.duration) * 100;
+        const first = text.split(/\r?\n/).map(l => l.trim()).find(l => l && !l.startsWith("#"));
+        if (first) playMedia(first, file.name); else setStatus("Nenhum link válido no arquivo.", "err");
       }
     };
+    reader.readAsText(file);
+  } else playMedia(URL.createObjectURL(file), file.name);
+}
+openUrlForm.addEventListener("submit", e => { e.preventDefault(); handleOpenUrl(urlInput.value); });
+fileInput.addEventListener("change", e => handleLocalFile(e.target.files && e.target.files[0]));
+videoWrapper.addEventListener("dragover", e => { e.preventDefault(); videoWrapper.classList.add("dragover"); });
+videoWrapper.addEventListener("dragleave", () => videoWrapper.classList.remove("dragover"));
+videoWrapper.addEventListener("drop", e => {
+  e.preventDefault(); videoWrapper.classList.remove("dragover");
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleLocalFile(e.dataTransfer.files[0]);
+});
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) return "00:00";
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+  const p = n => String(n).padStart(2, "0");
+  return h > 0 ? p(h) + ":" + p(m) + ":" + p(s) : p(m) + ":" + p(s);
+}
+btnPlayPause.onclick = () => {
+  if (isYoutubeActive) return setStatus("Use os controles do próprio player do YouTube na tela.");
+  video.paused ? video.play() : video.pause();
+};
+video.onplay = () => { btnPlayPause.textContent = "⏸ Pause"; };
+video.onpause = () => { btnPlayPause.textContent = "▶ Play"; };
+btnStop.onclick = () => {
+  currentActiveUrl = ""; destroyHls(); stopYoutubeFrame();
+  video.pause(); video.removeAttribute("src"); video.load();
+  seekBar.value = 0; currentTimeEl.textContent = "00:00"; durationTimeEl.textContent = "00:00";
+  liveBadge.style.display = "none";
+  showOsd("TV Cmtech — parado"); setStatus("Reprodução interrompida.");
+};
+btnPrev.onclick = () => stepChannel(-1);
+btnNext.onclick = () => stepChannel(1);
+btnMute.onclick = () => {
+  video.muted = !video.muted;
+  btnMute.textContent = video.muted || video.volume === 0 ? "🔇" : "🔊";
+};
+volumeSlider.oninput = () => {
+  video.volume = parseFloat(volumeSlider.value);
+  video.muted = video.volume === 0;
+  btnMute.textContent = video.muted ? "🔇" : "🔊";
+};
+video.ontimeupdate = () => {
+  if (!isFinite(video.duration) || video.duration === 0) {
+    liveBadge.style.display = "inline-block";
+    durationTimeEl.textContent = "AO VIVO";
+    currentTimeEl.textContent = formatTime(video.currentTime);
+    seekBar.value = 100;
+  } else {
+    liveBadge.style.display = "none";
+    durationTimeEl.textContent = formatTime(video.duration);
+    currentTimeEl.textContent = formatTime(video.currentTime);
+    seekBar.value = (video.currentTime / video.duration) * 100;
+  }
+};
+seekBar.oninput = () => {
+  if (isFinite(video.duration) && video.duration > 0)
+    video.currentTime = (parseFloat(seekBar.value) / 100) * video.duration;
+};
+qualitySelect.onchange = () => { if (hls) hls.currentLevel = parseInt(qualitySelect.value, 10); };
+audioSelect.onchange = () => { if (hls) hls.audioTrack = parseInt(audioSelect.value, 10); };
+subSelect.onchange = () => { if (hls) hls.subtitleTrack = parseInt(subSelect.value, 10); };
+speedSelect.onchange = () => { video.playbackRate = parseFloat(speedSelect.value); };
+btnSnapshot.onclick = () => {
+  if (isYoutubeActive || !video.videoWidth)
+    return setStatus("Captura disponível apenas em canais HLS/vídeo direto.", "err");
+  try {
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+    const a = document.createElement("a");
+    a.download = "tv-cmtech-" + Date.now() + ".png";
+    a.href = c.toDataURL("image/png"); a.click();
+    setStatus("Captura salva!", "ok");
+  } catch (e) { setStatus("Bloqueio CORS impediu capturar a imagem.", "err"); }
+};
+btnStats.onclick = () => {
+  statsPanel.classList.toggle("visible");
+  if (statsPanel.classList.contains("visible")) {
+    updateStats(); statsInterval = setInterval(updateStats, 1000);
+  } else clearInterval(statsInterval);
+};
+function updateStats() {
+  if (isYoutubeActive) {
+    statsPanel.innerHTML = "<strong>Sinal</strong><br>Modo: YouTube oficial<br>Status: ao vivo";
+    return;
+  }
+  const res = video.videoWidth ? video.videoWidth + "x" + video.videoHeight : "N/A";
+  const buffered = video.buffered.length
+    ? (video.buffered.end(video.buffered.length - 1) - video.currentTime).toFixed(1) + "s" : "0s";
+  let info = "Direto / nativo";
+  if (hls && hls.levels && hls.currentLevel >= 0 && hls.levels[hls.currentLevel])
+    info = "HLS • " + Math.round((hls.levels[hls.currentLevel].bitrate || 0) / 1000) + " kbps";
+  if (proxyAttemptIndex >= 0) info += " (proxy " + (proxyAttemptIndex + 1) + ")";
+  statsPanel.innerHTML = "<strong>Sinal</strong><br>Resolução: " + esc(res) + "<br>Buffer: " + esc(buffered) +
+    "<br>Velocidade: " + video.playbackRate + "x<br>Modo: " + esc(info);
+}
+btnPip.onclick = async () => {
+  if (isYoutubeActive) return setStatus("PiP disponível apenas em canais HLS/vídeo direto.", "err");
+  try {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    else await video.requestPictureInPicture();
+  } catch (e) { setStatus("PiP indisponível neste canal.", "err"); }
+};
+btnFullscreen.onclick = () => {
+  if (!document.fullscreenElement) videoWrapper.requestFullscreen().catch(() => {});
+  else document.exitFullscreen().catch(() => {});
+};
+video.ondblclick = () => btnFullscreen.click();
+searchInput.oninput = () => { visibleLimit = PAGE_SIZE; renderChannelList(); };
+categorySelect.onchange = () => { visibleLimit = PAGE_SIZE; renderChannelList(); };
+tabAll.onclick = () => {
+  activeTab = "ALL"; tabAll.classList.add("active"); tabFav.classList.remove("active");
+  visibleLimit = PAGE_SIZE; renderChannelList();
+};
+tabFav.onclick = () => {
+  activeTab = "FAV"; tabFav.classList.add("active"); tabAll.classList.remove("active");
+  visibleLimit = PAGE_SIZE; renderChannelList();
+};
+btnExportList.onclick = () => {
+  const exportable = channels.filter(c => c.type !== "external");
+  if (!exportable.length) return setStatus("Lista vazia para exportar.", "err");
+  const lines = ["#EXTM3U"];
+  exportable.forEach(ch => {
+    lines.push('#EXTINF:-1 group-title="' + ch.group.replace(/"/g, "") + '"' +
+      (ch.logo ? ' tvg-logo="' + ch.logo + '"' : "") + "," + ch.name);
+    lines.push(ch.url);
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "audio/x-mpegurl" }));
+  a.download = "lista-tv-cmtech.m3u"; a.click();
+  setStatus("Lista exportada (atalhos de site oficial não vão no .m3u).", "ok");
+};
+btnClearList.onclick = () => {
+  loadChannels([]);
+  try { localStorage.removeItem("tv_cmtech_channels"); } catch (e) {}
+  setStatus("Listas públicas limpas. Os canais gratuitos oficiais continuam no topo.", "ok");
+};
+document.addEventListener("keydown", e => {
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(tag)) return;
+  switch (e.key.toLowerCase()) {
+    case " ": e.preventDefault(); btnPlayPause.click(); break;
+    case "f": btnFullscreen.click(); break;
+    case "m": btnMute.click(); break;
+    case "s": btnStop.click(); break;
+    case "n": btnNext.click(); break;
+    case "p": btnPrev.click(); break;
+    case "arrowright": if (isFinite(video.duration)) video.currentTime = Math.min(video.duration, video.currentTime + 10); break;
+    case "arrowleft": if (isFinite(video.duration)) video.currentTime = Math.max(0, video.currentTime - 10); break;
+    case "arrowup": e.preventDefault(); video.volume = Math.min(1, video.volume + 0.1); volumeSlider.value = video.volume; break;
+    case "arrowdown": e.preventDefault(); video.volume = Math.max(0, video.volume - 0.1); volumeSlider.value = video.volume; break;
+  }
+});
 
-    seekBar.oninput = () => {
-      if (isFinite(video.duration) && video.duration > 0) {
-        video.currentTime = (parseFloat(seekBar.value) / 100) * video.duration;
-      }
-    };
+/* ---------- PWA: instalar + service worker ---------- */
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault(); deferredInstallPrompt = e;
+});
+btnInstall.addEventListener("click", async () => {
+  if (window.matchMedia("(display-mode: standalone)").matches)
+    return setStatus("✅ App já instalado neste aparelho.", "ok");
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    if (choice.outcome === "accepted") setStatus("App TV Cmtech instalado!", "ok");
+    deferredInstallPrompt = null;
+  } else {
+    setStatus("Para instalar: no Android/Chrome toque em ⋮ → Instalar app; " +
+              "no iPhone/Safari toque em Compartilhar → Adicionar à Tela de Início. " +
+              "Precisa estar hospedado com HTTPS.");
+  }
+});
+window.addEventListener("appinstalled", () => setStatus("App TV Cmtech instalado com sucesso.", "ok"));
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 
-    qualitySelect.onchange = () => { if (hls) hls.currentLevel = parseInt(qualitySelect.value, 10); };
-    audioSelect.onchange = () => { if (hls) hls.audioTrack = parseInt(audioSelect.value, 10); };
-    subSelect.onchange = () => { if (hls) hls.subtitleTrack = parseInt(subSelect.value, 10); };
-    speedSelect.onchange = () => { video.playbackRate = parseFloat(speedSelect.value); };
-
-    btnSnapshot.onclick = () => {
-      if (isYoutubeActive || !video.videoWidth) return setStatus("Captura disponível apenas em canais HLS/vídeo direto.", "err");
-      try {
-        const c = document.createElement("canvas");
-        c.width = video.videoWidth;
-        c.height = video.videoHeight;
-        c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
-        const a = document.createElement("a");
-        a.download = `tv-cmtech-${Date.now()}.png`;
-        a.href = c.toDataURL("image/png");
-        a.click();
-        setStatus("Captura salva!", "ok");
-      } catch {
-        setStatus("Bloqueio CORS impediu capturar imagem.", "err");
-      }
-    };
-
-    btnStats.onclick = () => {
-      statsPanel.classList.toggle("visible");
-      if (statsPanel.classList.contains("visible")) {
-        updateStats();
-        statsInterval = setInterval(updateStats, 1000);
-      } else {
-        clearInterval(statsInterval);
-      }
-    };
-
-    function updateStats() {
-      if (isYoutubeActive) {
-        statsPanel.innerHTML = `<strong>Sinal</strong><br>Modo: YouTube Live Embed<br>Status: Ao Vivo`;
-        return;
-      }
-      const res = video.videoWidth ? `${video.videoWidth}x${video.videoHeight}` : "N/A";
-      const buffered = video.buffered.length ? `${(video.buffered.end(video.buffered.length - 1) - video.currentTime).toFixed(1)}s` : "0s";
-      let info = "Direto / Nativo";
-      if (hls && hls.levels && hls.currentLevel >= 0 && hls.levels[hls.currentLevel]) {
-        const lvl = hls.levels[hls.currentLevel];
-        info = `HLS • ${Math.round((lvl.bitrate || 0) / 1000)} kbps`;
-      }
-      if (proxyAttemptIndex >= 0) {
-        info += ` (Proxy ${proxyAttemptIndex + 1})`;
-      }
-      statsPanel.innerHTML = `<strong>Sinal</strong><br>Resolução: ${res}<br>Buffer: ${buffered}<br>Velocidade: ${video.playbackRate}x<br>Modo: ${info}`;
-    }
-
-    btnPip.onclick = async () => {
-      if (isYoutubeActive) return setStatus("PiP disponível apenas em canais HLS/vídeo direto.", "err");
-      try {
-        document.pictureInPictureElement ? await document.exitPictureInPicture() : await video.requestPictureInPicture();
-      } catch {
-        setStatus("PiP indisponível neste canal.", "err");
-      }
-    };
-
-    btnFullscreen.onclick = () => {
-      !document.fullscreenElement ? videoWrapper.requestFullscreen().catch(() => {}) : document.exitFullscreen().catch(() => {});
-    };
-
-    video.ondblclick = () => btnFullscreen.click();
-    searchInput.oninput = () => { visibleLimit = PAGE_SIZE; renderChannelList(); };
-    categorySelect.onchange = () => { visibleLimit = PAGE_SIZE; renderChannelList(); };
-
-    tabAll.onclick = () => {
-      activeTab = "ALL";
-      tabAll.classList.add("active");
-      tabFav.classList.remove("active");
-      visibleLimit = PAGE_SIZE;
-      renderChannelList();
-    };
-
-    tabFav.onclick = () => {
-      activeTab = "FAV";
-      tabFav.classList.add("active");
-      tabAll.classList.remove("active");
-      visibleLimit = PAGE_SIZE;
-      renderChannelList();
-    };
-
-    btnExportList.onclick = () => {
-      if (!channels.length) return setStatus("Lista vazia.", "err");
-      const lines = ["#EXTM3U"];
-      channels.forEach((ch) => {
-        lines.push(`#EXTINF:-1 group-title="${ch.group}"${ch.logo ? ` tvg-logo="${ch.logo}"` : ""},${ch.name}`);
-        lines.push(ch.url);
-      });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "audio/x-mpegurl" }));
-      a.download = "lista-tv-cmtech.m3u";
-      a.click();
-      setStatus("Lista exportada!", "ok");
-    };
-
-    btnClearList.onclick = () => {
-      channels = [];
-      currentChannelIndex = -1;
-      localStorage.removeItem("tv_cmtech_channels");
-      updateCategories();
-      renderChannelList();
-      channelCounter.textContent = "0 canais";
-      setStatus("Lista limpa.");
-    };
-
-    document.addEventListener("keydown", (e) => {
-      if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
-      switch (e.key.toLowerCase()) {
-        case " ": e.preventDefault(); btnPlayPause.click(); break;
-        case "f": btnFullscreen.click(); break;
-        case "m": btnMute.click(); break;
-        case "s": btnStop.click(); break;
-        case "n": btnNext.click(); break;
-        case "p": btnPrev.click(); break;
-        case "arrowright": if (isFinite(video.duration)) video.currentTime = Math.min(video.duration, video.currentTime + 10); break;
-        case "arrowleft": if (isFinite(video.duration)) video.currentTime = Math.max(0, video.currentTime - 10); break;
-        case "arrowup": e.preventDefault(); video.volume = Math.min(1, video.volume + 0.1); volumeSlider.value = video.volume; break;
-        case "arrowdown": e.preventDefault(); video.volume = Math.max(0, video.volume - 0.1); volumeSlider.value = video.volume; break;
-      }
-    });
-
-    (function initPlayer() {
-      try {
-        const lastPreset = localStorage.getItem("tv_cmtech_last_preset");
-        if (lastPreset) presetSelect.value = lastPreset;
-
-        const savedChannels = JSON.parse(localStorage.getItem("tv_cmtech_channels") || "[]");
-        if (Array.isArray(savedChannels) && savedChannels.length > 0) {
-          channels = savedChannels;
-          updateCategories();
-          renderChannelList();
-          channelCounter.textContent = `${channels.length} canal(is)`;
-          setStatus(`Sessão restaurada (${channels.length} canais prontos). Clique em um canal para assistir.`, "ok");
-          showOsd(`Pronto (${channels.length} canais) — Selecione um canal`);
-          return;
-        }
-      } catch {}
-
-      loadMultipleLists(
-        [
-          { url: PRESET_URLS.BR, prefix: "Brasil" },
-          { url: PRESET_URLS.POR, prefix: "Português" }
-        ],
-        "Pacote Brasil + Português + Ao Vivo",
-        true
-      );
-    })();
-  </script>
+/* ---------- Início ---------- */
+(function initPlayer() {
+  favCountEl.textContent = favorites.size;
+  restoreFavorites();
+  let restored = [];
+  try {
+    const lastPreset = localStorage.getItem("tv_cmtech_last_preset");
+    if (lastPreset && [...presetSelect.options].some(o => o.value === lastPreset))
+      presetSelect.value = lastPreset;
+    const saved = JSON.parse(localStorage.getItem("tv_cmtech_channels") || "[]");
+    if (Array.isArray(saved)) restored = saved.filter(c => c && c.url && !c.official);
+  } catch (e) {}
+  if (restored.length) {
+    loadChannels(restored);
+    setStatus("Sessão restaurada (" + channels.length + " canais, oficiais no topo). Clique em um canal.", "ok");
+    showOsd("Pronto (" + channels.length + " canais) — selecione um canal");
+  } else {
+    applyPreset(presetSelect.value || "COMBO");
+  }
+})();
+</script>
 </body>
 </html>
 
