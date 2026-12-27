@@ -164,11 +164,16 @@
       min-height: 280px;
     }
 
-    video {
+    video, #ytFrame {
       width: 100%;
       height: 100%;
       max-height: calc(100vh - 165px);
       object-fit: contain;
+      border: 0;
+    }
+
+    #ytFrame {
+      display: none;
     }
 
     .drop-overlay {
@@ -205,6 +210,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      z-index: 12;
     }
 
     .stats-panel {
@@ -402,6 +408,16 @@
       text-overflow: ellipsis;
     }
 
+    .badge-yt {
+      font-size: 0.65rem;
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-weight: 700;
+    }
+
     .fav-btn {
       background: transparent;
       border: none;
@@ -439,8 +455,9 @@
     </div>
 
     <select id="presetSelect" class="preset-select" title="Escolher pacote de canais públicos">
-      <option value="COMBO" selected>📺 Pacote Completo (Brasil + Português)</option>
-      <option value="https://iptv-org.github.io/iptv/countries/br.m3u">🇧🇷 Apenas Brasil</option>
+      <option value="COMBO" selected>📺 Pacote Completo (Brasil + Português + Ao Vivo)</option>
+      <option value="YT_ONLY">▶️ Canais Oficiais Ao Vivo (YouTube)</option>
+      <option value="https://iptv-org.github.io/iptv/countries/br.m3u">🇧🇷 Apenas Brasil (.m3u)</option>
       <option value="https://iptv-org.github.io/iptv/languages/por.m3u">🗣️ Em Português (Geral)</option>
       <option value="https://iptv-org.github.io/iptv/categories/news.m3u">📰 Notícias (Mundial)</option>
       <option value="https://iptv-org.github.io/iptv/categories/sports.m3u">⚽ Esportes (Mundial)</option>
@@ -453,7 +470,7 @@
         type="text"
         id="urlInput"
         value="https://iptv-org.github.io/iptv/countries/br.m3u"
-        placeholder="Ou cole outro link (.m3u8, .m3u)..."
+        placeholder="Ou cole outro link (.m3u8, .m3u, YouTube)..."
         required
       />
       <button type="submit" class="primary">Carregar</button>
@@ -464,7 +481,7 @@
       <input type="file" id="fileInput" accept=".m3u,.m3u8,.mp4,.webm,.mkv,.ogg,.mp3,video/*,audio/*" />
     </label>
 
-    <button type="button" id="btnInstall" class="install-btn" style="display:none;" title="Instalar TV Aberta">
+    <button type="button" id="btnInstall" class="install-btn" style="display:none;" title="Instalar TV Cmtech">
       📲 Instalar App
     </button>
   </header>
@@ -473,6 +490,11 @@
     <section class="player-section">
       <div class="video-wrapper" id="videoWrapper">
         <video id="video" playsinline></video>
+        <iframe
+          id="ytFrame"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
         <div class="osd-badge" id="osdBadge">Carregando pacote completo de canais abertos...</div>
         <div class="stats-panel" id="statsPanel"></div>
         <div class="drop-overlay">Solte a lista .M3U, .M3U8 ou vídeo aqui</div>
@@ -557,6 +579,12 @@
   <script>
     const PAGE_SIZE = 120;
 
+    // Proxies CORS públicos de contingência para canais bloqueados no navegador ou links HTTP em HTTPS
+    const CORS_PROXIES = [
+      "https://corsproxy.io/?url=",
+      "https://api.allorigins.win/raw?url="
+    ];
+
     const PRESET_URLS = {
       BR: "https://iptv-org.github.io/iptv/countries/br.m3u",
       POR: "https://iptv-org.github.io/iptv/languages/por.m3u",
@@ -564,6 +592,52 @@
       SPORTS: "https://iptv-org.github.io/iptv/categories/sports.m3u",
       MOVIES: "https://iptv-org.github.io/iptv/categories/movies.m3u"
     };
+
+    // Transmissões oficiais abertas 24h no YouTube (funcionam sem bloqueio de CORS)
+    const OFFICIAL_YT_CHANNELS = [
+      {
+        name: "Record News (Ao Vivo)",
+        group: "Brasil • TV Aberta & Notícias",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Record_News_logo_2012.svg/200px-Record_News_logo_2012.svg.png",
+        url: "yt:live_stream?channel=UCuiLR4p6wQ3xLEm15pEn1Xw"
+      },
+      {
+        name: "Band Jornalismo (Ao Vivo)",
+        group: "Brasil • TV Aberta & Notícias",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Band_logo_2018.svg/200px-Band_logo_2018.svg.png",
+        url: "yt:live_stream?channel=UCoa-D_fbbDeXqjnRnStsdkg"
+      },
+      {
+        name: "CNN Brasil (Ao Vivo)",
+        group: "Brasil • TV Aberta & Notícias",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/CNN_Brasil_logo.svg/200px-CNN_Brasil_logo.svg.png",
+        url: "yt:live_stream?channel=UCvdwhh_fDyWccR42-rReZLw"
+      },
+      {
+        name: "TV Brasil (Ao Vivo)",
+        group: "Brasil • TV Aberta & Notícias",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/TV_Brasil_logo_2019.svg/200px-TV_Brasil_logo_2019.svg.png",
+        url: "yt:live_stream?channel=UCSv9d0kQegylHWpP83jWSQg"
+      },
+      {
+        name: "Jovem Pan News (Ao Vivo)",
+        group: "Brasil • TV Aberta & Notícias",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Jovem_Pan_News_logo.svg/200px-Jovem_Pan_News_logo.svg.png",
+        url: "yt:live_stream?channel=UCP391YRAjSOdM_bwievgaZA"
+      },
+      {
+        name: "TV Cultura (Ao Vivo)",
+        group: "Brasil • TV Aberta & Notícias",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/TV_Cultura_logo_2015.svg/200px-TV_Cultura_logo_2015.svg.png",
+        url: "yt:live_stream?channel=UCj0932IwE-WFo5srQ5g_l_w"
+      },
+      {
+        name: "TV Senado (Ao Vivo)",
+        group: "Brasil • TV Aberta & Notícias",
+        logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/TV_Senado_logo.svg/200px-TV_Senado_logo.svg.png",
+        url: "yt:live_stream?channel=UCLgti7NuK0RuW9wty-fxPjQ"
+      }
+    ];
 
     function generateTvIconDataUrl(size) {
       const c = document.createElement("canvas");
@@ -604,8 +678,8 @@
       document.head.appendChild(appleLink);
 
       const manifestObj = {
-        name: "TV Aberta Brasil",
-        short_name: "TV Brasil",
+        name: "TV Cmtech",
+        short_name: "TV Cmtech",
         start_url: "./",
         display: "standalone",
         orientation: "any",
@@ -624,7 +698,7 @@
 
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
         const swCode = `
-          const CACHE_NAME = "tv-aberta-br-v4";
+          const CACHE_NAME = "tv-cmtech-v5";
           self.addEventListener("install", (e) => {
             e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(["./"]).catch(() => {})));
             self.skipWaiting();
@@ -654,18 +728,19 @@
       if (!deferredInstallPrompt) return;
       deferredInstallPrompt.prompt();
       const { outcome } = await deferredInstallPrompt.userChoice;
-      if (outcome === "accepted") setStatus("App instalado!", "ok");
+      if (outcome === "accepted") setStatus("App TV Cmtech instalado!", "ok");
       deferredInstallPrompt = null;
       btnInstall.style.display = "none";
     });
     window.addEventListener("appinstalled", () => {
       btnInstall.style.display = "none";
-      setStatus("App instalado com sucesso.", "ok");
+      setStatus("App TV Cmtech instalado com sucesso.", "ok");
     });
 
     setupPwa();
 
     const video = document.getElementById("video");
+    const ytFrame = document.getElementById("ytFrame");
     const videoWrapper = document.getElementById("videoWrapper");
     const osdBadge = document.getElementById("osdBadge");
     const statsPanel = document.getElementById("statsPanel");
@@ -707,12 +782,13 @@
     let visibleLimit = PAGE_SIZE;
     let currentChannelIndex = -1;
     let activeTab = "ALL";
-    let favorites = new Set(JSON.parse(localStorage.getItem("tv_aberta_br_favs") || "[]"));
+    let favorites = new Set(JSON.parse(localStorage.getItem("tv_cmtech_favs") || "[]"));
     let statsInterval = null;
     let fallbackStage = 0;
-    let networkRetryCount = 0;
+    let proxyAttemptIndex = -1;
     let currentActiveUrl = "";
     let currentActiveTitle = "";
+    let isYoutubeActive = false;
 
     function setStatus(msg, type = "") {
       statusText.textContent = msg;
@@ -724,17 +800,17 @@
     }
 
     function saveFavorites() {
-      localStorage.setItem("tv_aberta_br_favs", JSON.stringify([...favorites]));
+      localStorage.setItem("tv_cmtech_favs", JSON.stringify([...favorites]));
       favCountEl.textContent = favorites.size;
     }
 
     function persistSession() {
       try {
-        localStorage.setItem("tv_aberta_br_last_preset", presetSelect.value);
+        localStorage.setItem("tv_cmtech_last_preset", presetSelect.value);
         if (channels.length <= 2500) {
-          localStorage.setItem("tv_aberta_br_channels", JSON.stringify(channels));
+          localStorage.setItem("tv_cmtech_channels", JSON.stringify(channels));
         } else {
-          localStorage.removeItem("tv_aberta_br_channels");
+          localStorage.removeItem("tv_cmtech_channels");
         }
       } catch {}
     }
@@ -753,18 +829,43 @@
       subSelect.innerHTML = "";
     }
 
-    function diagnoseHint(url) {
-      if (location.protocol === "https:" && /^http:\/\//i.test(url)) {
-        return "Link HTTP bloqueado em página HTTPS (Mixed Content).";
+    function stopYoutubeFrame() {
+      isYoutubeActive = false;
+      ytFrame.style.display = "none";
+      ytFrame.removeAttribute("src");
+      video.style.display = "block";
+    }
+
+    function extractYoutubeEmbedUrl(rawUrl) {
+      if (rawUrl.startsWith("yt:")) {
+        return `https://www.youtube.com/embed/${rawUrl.slice(3)}&autoplay=1&rel=0`;
       }
+      const watchMatch = rawUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/);
+      if (watchMatch) {
+        return `https://www.youtube.com/embed/${watchMatch[1]}?autoplay=1&rel=0`;
+      }
+      return null;
+    }
+
+    function buildProxiedUrl(targetUrl, proxyIdx) {
+      if (!targetUrl || targetUrl.startsWith("blob:") || proxyIdx < 0 || proxyIdx >= CORS_PROXIES.length) {
+        return targetUrl;
+      }
+      const prefix = CORS_PROXIES[proxyIdx];
+      if (targetUrl.startsWith(prefix)) return targetUrl;
+      return prefix + encodeURIComponent(targetUrl);
+    }
+
+    function diagnoseHint(url) {
       if (/^(rtsp|rtmp):\/\//i.test(url)) {
         return "Protocolo RTSP/RTMP não roda direto no navegador.";
       }
-      return "Transmissão temporariamente fora do ar ou restrita pelo servidor de origem (CORS).";
+      return "Transmissão temporariamente fora do ar ou com bloqueio rígido de origem.";
     }
 
     function playNativeDirect(url, title, useCors = false) {
       destroyHls();
+      stopYoutubeFrame();
       video.pause();
       if (useCors && !url.startsWith("blob:")) {
         video.crossOrigin = "anonymous";
@@ -788,87 +889,128 @@
         });
     }
 
-    function playMedia(url, title = "Canal") {
-      if (!url) return;
-      currentActiveUrl = url;
-      currentActiveTitle = title;
-      fallbackStage = 0;
-      networkRetryCount = 0;
-
+    function startHlsSession(sourceUrl, title, activeProxyIdx = -1) {
       destroyHls();
+      stopYoutubeFrame();
       video.pause();
       video.removeAttribute("src");
       video.removeAttribute("crossOrigin");
       video.load();
 
+      const useProxy = activeProxyIdx >= 0 && activeProxyIdx < CORS_PROXIES.length;
+      const resolvedUrl = useProxy ? buildProxiedUrl(sourceUrl, activeProxyIdx) : sourceUrl;
+
+      hls = new window.Hls({
+        enableWorker: true,
+        lowLatencyMode: false,
+        backBufferLength: 90,
+        maxBufferLength: 60,
+        maxMaxBufferLength: 120,
+        maxBufferHole: 0.5,
+        fragLoadingMaxRetry: 4,
+        fragLoadingRetryDelay: 1000,
+        manifestLoadingMaxRetry: 3,
+        levelLoadingMaxRetry: 3,
+        startLevel: -1,
+        xhrSetup: function (xhr, reqUrl) {
+          xhr.withCredentials = false;
+          // Se o proxy estiver ativo, garante que sub-playlists e segmentos .ts também passem pelo proxy
+          if (useProxy && reqUrl && !reqUrl.startsWith(CORS_PROXIES[activeProxyIdx]) && /^https?:\/\//i.test(reqUrl)) {
+            xhr.open("GET", buildProxiedUrl(reqUrl, activeProxyIdx), true);
+          }
+        }
+      });
+
+      hls.loadSource(resolvedUrl);
+      hls.attachMedia(video);
+
+      hls.on(window.Hls.Events.MANIFEST_PARSED, (_e, data) => {
+        populateQualities(data.levels || []);
+        const viaLabel = useProxy ? " (via Proxy CORS)" : "";
+        showOsd(`No ar: ${title}${viaLabel}`);
+        setStatus(`No ar: ${title}${viaLabel}`, "ok");
+        video.play().catch(() => setStatus("Clique em Play para iniciar."));
+      });
+
+      hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, (_e, data) => {
+        populateAudioTracks(data.audioTracks || []);
+      });
+
+      hls.on(window.Hls.Events.SUBTITLE_TRACKS_UPDATED, (_e, data) => {
+        populateSubtitles(data.subtitleTracks || []);
+      });
+
+      hls.on(window.Hls.Events.ERROR, (_e, data) => {
+        if (data.fatal) {
+          if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+            setStatus("Ajustando fluxo de mídia...", "err");
+            hls.recoverMediaError();
+            return;
+          }
+
+          // Tenta automaticamente os proxies CORS antes de desistir
+          if (proxyAttemptIndex + 1 < CORS_PROXIES.length && !sourceUrl.startsWith("blob:")) {
+            proxyAttemptIndex++;
+            setStatus(`Contornando bloqueio CORS/HTTP (Proxy ${proxyAttemptIndex + 1}/${CORS_PROXIES.length})...`);
+            startHlsSession(sourceUrl, title, proxyAttemptIndex);
+          } else if (fallbackStage === 0) {
+            fallbackStage = 1;
+            setStatus("Tentando modo de reprodução nativo...");
+            playNativeDirect(sourceUrl, title, false);
+          } else {
+            setStatus(`Sinal indisponível para "${title}". ${diagnoseHint(sourceUrl)}`, "err");
+            destroyHls();
+          }
+        }
+      });
+    }
+
+    function playMedia(url, title = "Canal") {
+      if (!url) return;
+      currentActiveUrl = url;
+      currentActiveTitle = title;
+      fallbackStage = 0;
+      proxyAttemptIndex = -1;
+
       showOsd(`Sintonizando: ${title}`);
       setStatus(`Sintonizando ${title}...`);
       persistSession();
 
+      // Verifica se é canal/link do YouTube Live
+      const ytEmbed = extractYoutubeEmbedUrl(url);
+      if (ytEmbed) {
+        destroyHls();
+        video.pause();
+        video.removeAttribute("src");
+        video.style.display = "none";
+        ytFrame.style.display = "block";
+        ytFrame.src = ytEmbed;
+        isYoutubeActive = true;
+        liveBadge.style.display = "inline-block";
+        durationTimeEl.textContent = "AO VIVO";
+        showOsd(`No ar (YouTube): ${title}`);
+        setStatus(`No ar: ${title} (Transmissão Oficial YouTube)`, "ok");
+        return;
+      }
+
       const isDirectFile = /\.(mp4|webm|ogg|mp3|wav|m4v)($|\?)/i.test(url) || url.startsWith("blob:");
 
+      // Se a página está em HTTPS e o canal é HTTP, inicia já pelo Proxy 0 para evitar Mixed Content
+      const startsWithInsecureHttp = location.protocol === "https:" && /^http:\/\//i.test(url);
+      if (startsWithInsecureHttp) {
+        proxyAttemptIndex = 0;
+        setStatus(`Adaptando link HTTP para HTTPS seguro...`);
+      }
+
       if (!isDirectFile && window.Hls && window.Hls.isSupported()) {
-        hls = new window.Hls({
-          enableWorker: true,
-          lowLatencyMode: false,
-          backBufferLength: 90,
-          maxBufferLength: 60,
-          maxMaxBufferLength: 120,
-          maxBufferHole: 0.5,
-          fragLoadingMaxRetry: 6,
-          fragLoadingRetryDelay: 1000,
-          manifestLoadingMaxRetry: 4,
-          levelLoadingMaxRetry: 4,
-          startLevel: -1,
-          xhrSetup: function (xhr) {
-            xhr.withCredentials = false;
-          }
-        });
-
-        hls.loadSource(url);
-        hls.attachMedia(video);
-
-        hls.on(window.Hls.Events.MANIFEST_PARSED, (_e, data) => {
-          populateQualities(data.levels || []);
-          showOsd(`No ar: ${title}`);
-          setStatus(`No ar: ${title}`, "ok");
-          video.play().catch(() => setStatus("Clique em Play para iniciar."));
-        });
-
-        hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, (_e, data) => {
-          populateAudioTracks(data.audioTracks || []);
-        });
-
-        hls.on(window.Hls.Events.SUBTITLE_TRACKS_UPDATED, (_e, data) => {
-          populateSubtitles(data.subtitleTracks || []);
-        });
-
-        hls.on(window.Hls.Events.ERROR, (_e, data) => {
-          if (data.fatal) {
-            if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && networkRetryCount < 3) {
-              networkRetryCount++;
-              setStatus(`Reconectando sinal (${networkRetryCount}/3)...`);
-              hls.startLoad();
-            } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
-              setStatus("Ajustando fluxo de mídia...", "err");
-              hls.recoverMediaError();
-            } else if (fallbackStage === 0) {
-              fallbackStage = 1;
-              setStatus("Tentando modo de reprodução nativo...");
-              playNativeDirect(url, title, false);
-            } else {
-              setStatus(`Sinal indisponível para "${title}". ${diagnoseHint(url)}`, "err");
-              destroyHls();
-            }
-          }
-        });
+        startHlsSession(url, title, proxyAttemptIndex);
       } else {
         playNativeDirect(url, title, !url.startsWith("blob:"));
       }
     }
 
     video.addEventListener("error", () => {
-      if (!currentActiveUrl) return;
+      if (!currentActiveUrl || isYoutubeActive) return;
       if (fallbackStage === 0) {
         fallbackStage = 1;
         playNativeDirect(currentActiveUrl, currentActiveTitle, false);
@@ -951,7 +1093,6 @@
     }
 
     function loadChannels(list, autoPlayFirst = false) {
-      // Remove URLs duplicadas mantendo a primeira ocorrência
       const seen = new Set();
       channels = list.filter((ch) => {
         if (seen.has(ch.url)) return false;
@@ -1028,9 +1169,12 @@
           logoWrap.textContent = ch.name.slice(0, 2).toUpperCase();
         }
 
+        const isYt = ch.url.startsWith("yt:");
+        const ytTag = isYt ? `<span class="badge-yt">AO VIVO</span>` : "";
+
         const info = document.createElement("div");
         info.className = "ch-info";
-        info.innerHTML = `<div class="ch-name" title="${ch.name}">${ch.name}</div><div class="ch-group">${ch.group}</div>`;
+        info.innerHTML = `<div class="ch-name" title="${ch.name}">${ch.name}${ytTag}</div><div class="ch-group">${ch.group}</div>`;
 
         const favBtn = document.createElement("button");
         favBtn.type = "button";
@@ -1078,14 +1222,14 @@
       return parseM3UContent(text, prefix);
     }
 
-    async function loadMultipleLists(sources, label) {
+    async function loadMultipleLists(sources, label, includeOfficialYt = true) {
       setStatus(`Baixando ${label}...`);
       showOsd(`Carregando ${label}...`);
       try {
         const results = await Promise.allSettled(
           sources.map((src) => fetchAndParseList(src.url, src.prefix))
         );
-        let combined = [];
+        let combined = includeOfficialYt ? [...OFFICIAL_YT_CHANNELS] : [];
         results.forEach((res) => {
           if (res.status === "fulfilled") {
             combined = combined.concat(res.value);
@@ -1108,7 +1252,7 @@
       if (!url) return;
 
       if (/\.m3u($|\?)/i.test(url)) {
-        await loadMultipleLists([{ url, prefix: "" }], "lista selecionada");
+        await loadMultipleLists([{ url, prefix: "" }], "lista selecionada", false);
         return;
       }
 
@@ -1124,8 +1268,13 @@
             { url: PRESET_URLS.BR, prefix: "Brasil" },
             { url: PRESET_URLS.POR, prefix: "Português" }
           ],
-          "Pacote Brasil + Português"
+          "Pacote Brasil + Português + Ao Vivo",
+          true
         );
+      } else if (val === "YT_ONLY") {
+        loadChannels([...OFFICIAL_YT_CHANNELS], false);
+        setStatus(`Canais Oficiais Ao Vivo carregados (${channels.length} canais).`, "ok");
+        showOsd(`Pronto (${channels.length} canais) — Selecione um canal`);
       } else if (val === "ALL_COMBO") {
         urlInput.value = PRESET_URLS.BR;
         loadMultipleLists(
@@ -1136,7 +1285,8 @@
             { url: PRESET_URLS.SPORTS, prefix: "Esportes" },
             { url: PRESET_URLS.MOVIES, prefix: "Filmes" }
           ],
-          "Todas as Listas Públicas"
+          "Todas as Listas Públicas",
+          true
         );
       } else {
         urlInput.value = val;
@@ -1190,13 +1340,17 @@
         : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
-    btnPlayPause.onclick = () => (video.paused ? video.play() : video.pause());
+    btnPlayPause.onclick = () => {
+      if (isYoutubeActive) return setStatus("Use os controles do próprio player do YouTube na tela.");
+      video.paused ? video.play() : video.pause();
+    };
     video.onplay = () => { btnPlayPause.textContent = "⏸ Pause"; };
     video.onpause = () => { btnPlayPause.textContent = "▶ Play"; };
 
     btnStop.onclick = () => {
       currentActiveUrl = "";
       destroyHls();
+      stopYoutubeFrame();
       video.pause();
       video.removeAttribute("src");
       video.load();
@@ -1204,7 +1358,7 @@
       currentTimeEl.textContent = "00:00";
       durationTimeEl.textContent = "00:00";
       liveBadge.style.display = "none";
-      showOsd("TV Aberta Brasil — Parado");
+      showOsd("TV Cmtech — Parado");
       setStatus("Reprodução interrompida.");
     };
 
@@ -1248,14 +1402,14 @@
     speedSelect.onchange = () => { video.playbackRate = parseFloat(speedSelect.value); };
 
     btnSnapshot.onclick = () => {
-      if (!video.videoWidth) return setStatus("Sem vídeo ativo para capturar.", "err");
+      if (isYoutubeActive || !video.videoWidth) return setStatus("Captura disponível apenas em canais HLS/vídeo direto.", "err");
       try {
         const c = document.createElement("canvas");
         c.width = video.videoWidth;
         c.height = video.videoHeight;
         c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
         const a = document.createElement("a");
-        a.download = `tv-aberta-br-${Date.now()}.png`;
+        a.download = `tv-cmtech-${Date.now()}.png`;
         a.href = c.toDataURL("image/png");
         a.click();
         setStatus("Captura salva!", "ok");
@@ -1275,6 +1429,10 @@
     };
 
     function updateStats() {
+      if (isYoutubeActive) {
+        statsPanel.innerHTML = `<strong>Sinal</strong><br>Modo: YouTube Live Embed<br>Status: Ao Vivo`;
+        return;
+      }
       const res = video.videoWidth ? `${video.videoWidth}x${video.videoHeight}` : "N/A";
       const buffered = video.buffered.length ? `${(video.buffered.end(video.buffered.length - 1) - video.currentTime).toFixed(1)}s` : "0s";
       let info = "Direto / Nativo";
@@ -1282,10 +1440,14 @@
         const lvl = hls.levels[hls.currentLevel];
         info = `HLS • ${Math.round((lvl.bitrate || 0) / 1000)} kbps`;
       }
+      if (proxyAttemptIndex >= 0) {
+        info += ` (Proxy ${proxyAttemptIndex + 1})`;
+      }
       statsPanel.innerHTML = `<strong>Sinal</strong><br>Resolução: ${res}<br>Buffer: ${buffered}<br>Velocidade: ${video.playbackRate}x<br>Modo: ${info}`;
     }
 
     btnPip.onclick = async () => {
+      if (isYoutubeActive) return setStatus("PiP disponível apenas em canais HLS/vídeo direto.", "err");
       try {
         document.pictureInPictureElement ? await document.exitPictureInPicture() : await video.requestPictureInPicture();
       } catch {
@@ -1326,7 +1488,7 @@
       });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "audio/x-mpegurl" }));
-      a.download = "lista-tv-aberta-completa.m3u";
+      a.download = "lista-tv-cmtech.m3u";
       a.click();
       setStatus("Lista exportada!", "ok");
     };
@@ -1334,7 +1496,7 @@
     btnClearList.onclick = () => {
       channels = [];
       currentChannelIndex = -1;
-      localStorage.removeItem("tv_aberta_br_channels");
+      localStorage.removeItem("tv_cmtech_channels");
       updateCategories();
       renderChannelList();
       channelCounter.textContent = "0 canais";
@@ -1359,10 +1521,10 @@
 
     (function initPlayer() {
       try {
-        const lastPreset = localStorage.getItem("tv_aberta_br_last_preset");
+        const lastPreset = localStorage.getItem("tv_cmtech_last_preset");
         if (lastPreset) presetSelect.value = lastPreset;
 
-        const savedChannels = JSON.parse(localStorage.getItem("tv_aberta_br_channels") || "[]");
+        const savedChannels = JSON.parse(localStorage.getItem("tv_cmtech_channels") || "[]");
         if (Array.isArray(savedChannels) && savedChannels.length > 0) {
           channels = savedChannels;
           updateCategories();
@@ -1374,13 +1536,13 @@
         }
       } catch {}
 
-      // Carrega automaticamente o pacote completo (Brasil + Português) ao abrir
       loadMultipleLists(
         [
           { url: PRESET_URLS.BR, prefix: "Brasil" },
           { url: PRESET_URLS.POR, prefix: "Português" }
         ],
-        "Pacote Brasil + Português"
+        "Pacote Brasil + Português + Ao Vivo",
+        true
       );
     })();
   </script>
