@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TV Cmtech">
-<title>TV Cmtech — Canais gratuitos oficiais</title>
+<title>TV Cmtech — Canais ao vivo no app</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -70,7 +70,6 @@ video,#ytFrame{width:100%;height:100%;max-height:calc(100vh - 165px);object-fit:
 .ch-group{font-size:.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{font-size:.62rem;padding:1px 5px;border-radius:4px;margin-left:4px;font-weight:700;vertical-align:middle}
 .badge-yt{background:rgba(239,68,68,.2);color:#fca5a5}
-.badge-ext{background:rgba(250,204,21,.18);color:#fde68a}
 .badge-free{background:rgba(34,197,94,.18);color:#86efac}
 .fav-btn{background:transparent;border:none;padding:4px 6px;font-size:1rem;color:var(--muted)}
 .fav-btn.is-fav{color:var(--gold)}
@@ -82,15 +81,14 @@ video,#ytFrame{width:100%;height:100%;max-height:calc(100vh - 165px);object-fit:
 <header>
   <div class="brand"><img src="icon-192.png" alt="" onerror="this.remove()">TV Cmtech</div>
   <select id="presetSelect" class="preset-select" title="Escolher pacote de canais públicos">
-    <option value="COMBO" selected>📺 Oficiais gratuitos + Brasil + Português</option>
-    <option value="OFFICIAL">⭐ Só canais gratuitos oficiais</option>
-    <option value="YT_ONLY">▶️ Oficiais ao vivo no YouTube</option>
+    <option value="COMBO" selected>📺 Oficiais ao vivo no app + Brasil + Português</option>
+    <option value="OFFICIAL">⭐ Só oficiais ao vivo no app</option>
     <option value="https://iptv-org.github.io/iptv/countries/br.m3u">🇧🇷 Apenas Brasil — canais abertos/públicos (.m3u)</option>
     <option value="https://iptv-org.github.io/iptv/languages/por.m3u">🗣️ Em Português — canais abertos/públicos (.m3u)</option>
     <option value="https://iptv-org.github.io/iptv/categories/news.m3u">📰 Notícias — canais abertos/públicos (.m3u)</option>
     <option value="https://iptv-org.github.io/iptv/categories/sports.m3u">⚽ Esportes — canais abertos/públicos (.m3u)</option>
     <option value="https://iptv-org.github.io/iptv/categories/movies.m3u">🎬 Filmes — canais abertos/públicos (.m3u)</option>
-    <option value="ALL_COMBO">🌐 Oficiais + todas as listas públicas</option>
+    <option value="ALL_COMBO">🌐 Oficiais ao vivo + todas as listas públicas</option>
   </select>
   <form class="url-bar" id="openUrlForm">
     <input type="text" id="urlInput" value="https://iptv-org.github.io/iptv/countries/br.m3u" placeholder="Ou cole outro link (.m3u8, .m3u, YouTube)..." required>
@@ -107,7 +105,7 @@ video,#ytFrame{width:100%;height:100%;max-height:calc(100vh - 165px);object-fit:
     <div class="video-wrapper" id="videoWrapper">
       <video id="video" playsinline></video>
       <iframe id="ytFrame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen title="Transmissão oficial no YouTube"></iframe>
-      <div class="osd-badge" id="osdBadge">Carregando canais gratuitos oficiais...</div>
+      <div class="osd-badge" id="osdBadge">Carregando canais ao vivo...</div>
       <div class="stats-panel" id="statsPanel"></div>
       <div class="drop-overlay">Solte a lista .M3U, .M3U8 ou vídeo aqui</div>
     </div>
@@ -150,11 +148,11 @@ video,#ytFrame{width:100%;height:100%;max-height:calc(100vh - 165px);object-fit:
 
   <aside class="sidebar">
     <div class="sidebar-header">
-      <input type="text" id="searchInput" placeholder="Buscar canal (ex.: Globo, SBT, notícias)...">
+      <input type="text" id="searchInput" placeholder="Buscar canal (ex.: Record News, SBT News, notícias)...">
       <div class="filter-row">
         <select id="categorySelect"><option value="ALL">Todas as categorias</option></select>
         <button type="button" id="btnExportList" title="Exportar lista combinada (.m3u)">💾</button>
-        <button type="button" id="btnClearList" title="Limpar listas públicas (os oficiais ficam)">🗑️</button>
+        <button type="button" id="btnClearList" title="Limpar listas públicas (os oficiais ao vivo ficam)">🗑️</button>
       </div>
       <div class="tab-btns">
         <button type="button" id="tabAll" class="active">Todos</button>
@@ -178,50 +176,27 @@ const PRESET_URLS = {
 };
 
 /* Canais gratuitos oficiais — fixos no topo da lista.
-   type "external": abre o site/app oficial em nova guia (a emissora não
-   permite tocar dentro de outro app). type "yt": live oficial no YouTube,
-   toca aqui pelo player oficial do YouTube. Sem canal pago, sem código. */
+   Só entra canal que toca AO VIVO DENTRO do app: live oficial do YouTube
+   embutida no player (type "yt"). Nenhum atalho para site/página de
+   emissora. A Globo não libera o sinal para tocar dentro de outros apps,
+   por isso ela não entra aqui. Sem canal pago, sem código de desbloqueio. */
 const OFFICIAL_CHANNELS = [
-  { name: "Globo ao vivo — Globoplay (grátis)", group: OFFICIAL_GROUP, type: "external",
-    url: "https://globoplay.globo.com/",
-    desc: "Abre no site oficial • grátis com cadastro (Conta Globo) • a Globo não permite tocar dentro de outro app" },
-  { name: "g1 — notícias e vídeos da Globo", group: OFFICIAL_GROUP, type: "external",
-    url: "https://g1.globo.com/", desc: "Abre no site oficial" },
   { name: "Record News (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
-    url: "yt:live_stream?channel=UCuiLR4p6wQ3xLEm15pEn1Xw", desc: "YouTube oficial • toca aqui" },
+    url: "yt:live_stream?channel=UCuiLR4p6wQ3xLEm15pEn1Xw", desc: "YouTube oficial • toca ao vivo aqui no app" },
   { name: "Band Jornalismo (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
-    url: "yt:live_stream?channel=UCoa-D_fbbDeXqjnRnStsdkg", desc: "YouTube oficial • toca aqui" },
+    url: "yt:live_stream?channel=UCoa-D_fbbDeXqjnRnStsdkg", desc: "YouTube oficial • toca ao vivo aqui no app" },
   { name: "CNN Brasil (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
-    url: "yt:live_stream?channel=UCvdwhh_fDyWccR42-rReZLw", desc: "YouTube oficial • toca aqui" },
+    url: "yt:live_stream?channel=UCvdwhh_fDyWccR42-rReZLw", desc: "YouTube oficial • toca ao vivo aqui no app" },
   { name: "Jovem Pan News (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
-    url: "yt:live_stream?channel=UCP391YRAjSOdM_bwievgaZA", desc: "YouTube oficial • toca aqui" },
-  { name: "SBT News (Ao Vivo)", group: OFFICIAL_GROUP, type: "external",
-    url: "https://www.youtube.com/@sbtnews", desc: "Abre no YouTube oficial do SBT News" },
+    url: "yt:live_stream?channel=UCP391YRAjSOdM_bwievgaZA", desc: "YouTube oficial • toca ao vivo aqui no app" },
+  { name: "SBT News (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
+    url: "yt:live_stream?channel=UC376n347Ob5Lwzq2WGzF1AA", desc: "YouTube oficial • toca ao vivo aqui no app" },
   { name: "TV Brasil (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
-    url: "yt:live_stream?channel=UCSv9d0kQegylHWpP83jWSQg", desc: "YouTube oficial • toca aqui" },
+    url: "yt:live_stream?channel=UCSv9d0kQegylHWpP83jWSQg", desc: "YouTube oficial • toca ao vivo aqui no app" },
   { name: "TV Cultura (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
-    url: "yt:live_stream?channel=UCj0932IwE-WFo5srQ5g_l_w", desc: "YouTube oficial • toca aqui" },
+    url: "yt:live_stream?channel=UCj0932IwE-WFo5srQ5g_l_w", desc: "YouTube oficial • toca ao vivo aqui no app" },
   { name: "TV Senado (Ao Vivo)", group: OFFICIAL_GROUP, type: "yt",
-    url: "yt:live_stream?channel=UCLgti7NuK0RuW9wty-fxPjQ", desc: "YouTube oficial • sessões e comissões" },
-  { name: "TV Câmara (Ao Vivo)", group: OFFICIAL_GROUP, type: "external",
-    url: "https://www.camara.leg.br/tv", desc: "Abre no site oficial da Câmara • sessões e comissões" },
-  { name: "RedeTV! ao vivo", group: OFFICIAL_GROUP, type: "external",
-    url: "https://redetv.uol.com.br", desc: "Abre no site oficial • área Ao Vivo" },
-  { name: "Pluto TV — canais grátis", group: OFFICIAL_GROUP, type: "external",
-    url: "https://pluto.tv/br", desc: "Abre no site oficial • grátis com anúncios, sem cadastro" },
-  { name: "+SBT — SBT ao vivo grátis", group: OFFICIAL_GROUP, type: "external",
-    url: "https://maissbt.com", desc: "Abre no site oficial do SBT" },
-  { name: "Bandplay — Band ao vivo grátis", group: OFFICIAL_GROUP, type: "external",
-    url: "https://bandplay.com", desc: "Abre no site oficial da Band • cadastro gratuito" },
-  { name: "RecordPlus — Record ao vivo grátis", group: OFFICIAL_GROUP, type: "external",
-    url: "https://recordplus.com", desc: "Abre no site oficial da Record • plano gratuito ao vivo" },
-  { name: "TV Brasil Play — grátis", group: OFFICIAL_GROUP, type: "external",
-    url: "https://play.ebc.com.br", desc: "Abre no site oficial da EBC • sem cadastro" },
-  { name: "TV Cultura ao vivo (site)", group: OFFICIAL_GROUP, type: "external",
-    url: "https://cultura.uol.com.br/aovivo", desc: "Abre no site oficial da TV Cultura" },
-  { name: "Samsung TV Plus — canais grátis", group: OFFICIAL_GROUP, type: "external",
-    url: "https://www.samsung.com/pt/tvs/smart-tv/samsung-tv-plus/",
-    desc: "No Brasil funciona na Smart TV Samsung • abre a página oficial" }
+    url: "yt:live_stream?channel=UCLgti7NuK0RuW9wty-fxPjQ", desc: "YouTube oficial • sessões e comissões • toca aqui no app" }
 ].map(c => ({ ...c, official: true, logo: "" }));
 
 const $ = id => document.getElementById(id);
@@ -415,11 +390,6 @@ function playMedia(url, title) {
   if (!isDirectFile && window.Hls && window.Hls.isSupported()) startHlsSession(url, title, proxyAttemptIndex);
   else playNativeDirect(url, title, !url.startsWith("blob:"));
 }
-function openExternal(ch) {
-  window.open(ch.url, "_blank", "noopener");
-  showOsd(ch.name);
-  setStatus(ch.name + " — abriu no site oficial em nova guia. " + (ch.desc || ""), "ok");
-}
 video.addEventListener("error", () => {
   if (!currentActiveUrl || isYoutubeActive) return;
   if (fallbackStage === 0) { fallbackStage = 1; playNativeDirect(currentActiveUrl, currentActiveTitle, false); }
@@ -486,7 +456,7 @@ function parseM3UContent(content, tagPrefix) {
 function loadChannels(publicList) {
   const seen = new Set();
   const pub = (publicList || []).filter(ch => {
-    if (!ch.url || seen.has(ch.url)) return false;
+    if (!ch.url || ch.type === "external" || seen.has(ch.url)) return false;
     seen.add(ch.url); return true;
   });
   /* Oficiais sempre primeiro, mesmo se a lista pública trouxer o mesmo canal */
@@ -529,9 +499,8 @@ function channelItem(ch) {
     img.onerror = () => { img.remove(); logoWrap.textContent = ch.name.slice(0, 2).toUpperCase(); };
     logoWrap.appendChild(img);
   } else logoWrap.textContent = ch.name.replace(/^[^A-Za-zÀ-ÿ]+/, "").slice(0, 2).toUpperCase() || "TV";
-  const badge = ch.type === "external"
-    ? '<span class="badge badge-ext">SITE OFICIAL ↗</span>'
-    : ch.type === "yt" ? '<span class="badge badge-yt">AO VIVO</span>'
+  const badge = ch.type === "yt"
+    ? '<span class="badge badge-yt">AO VIVO</span>'
     : '<span class="badge badge-free">ABERTO/PÚBLICO</span>';
   const info = document.createElement("div"); info.className = "ch-info";
   info.innerHTML = '<div class="ch-name" title="' + esc(ch.name) + '">' + esc(ch.name) + badge + "</div>" +
@@ -565,8 +534,8 @@ function renderChannelList() {
     t.textContent = "⭐ Canais gratuitos oficiais";
     channelListEl.appendChild(t);
     const n = document.createElement("div"); n.className = "section-note";
-    n.textContent = "Globo e os apps das emissoras abrem no site oficial (grátis, alguns com cadastro). " +
-      "Os marcados AO VIVO tocam aqui pelo YouTube oficial.";
+    n.textContent = "A Globo não libera o sinal para tocar dentro de outros apps — por isso ela não entra aqui. " +
+      "Só entram canais gratuitos que permitem tocar no app.";
     channelListEl.appendChild(n);
     officials.forEach(ch => channelListEl.appendChild(channelItem(ch)));
   }
@@ -589,11 +558,10 @@ function selectChannelByIndex(index) {
   currentChannelIndex = index;
   const ch = channels[index];
   renderChannelList();
-  if (ch.type === "external") openExternal(ch);
-  else playMedia(ch.url, ch.name);
+  playMedia(ch.url, ch.name);
 }
 function stepChannel(dir) {
-  const playable = channels.map((c, i) => i).filter(i => channels[i].type !== "external");
+  const playable = channels.map((c, i) => i);
   if (!playable.length) return;
   let pos = playable.indexOf(currentChannelIndex);
   pos = pos === -1 ? (dir > 0 ? 0 : playable.length - 1)
@@ -607,7 +575,7 @@ async function fetchAndParseList(url, prefix) {
 }
 async function loadMultipleLists(sources, label) {
   setStatus("Baixando " + label + "...");
-  showOsd("⭐ Oficiais prontos — carregando " + label + "...");
+  showOsd("⭐ Oficiais ao vivo prontos — carregando " + label + "...");
   loadChannels([]); /* oficiais já aparecem enquanto baixa */
   try {
     const results = await Promise.allSettled(sources.map(s => fetchAndParseList(s.url, s.prefix)));
@@ -615,14 +583,14 @@ async function loadMultipleLists(sources, label) {
     results.forEach(r => { if (r.status === "fulfilled") combined = combined.concat(r.value); });
     loadChannels(combined);
     if (combined.length) {
-      setStatus(label + " carregado (" + channels.length + " canais, oficiais no topo). Clique em um canal.", "ok");
+      setStatus(label + " carregado (" + channels.length + " canais, oficiais ao vivo no topo). Clique em um canal.", "ok");
       showOsd("Pronto (" + channels.length + " canais) — selecione um canal");
     } else {
-      setStatus("Listas públicas não carregaram agora, mas os canais gratuitos oficiais estão no topo.", "err");
-      showOsd("⭐ Canais gratuitos oficiais prontos");
+      setStatus("Listas públicas não carregaram agora, mas os canais oficiais ao vivo estão no topo.", "err");
+      showOsd("⭐ Canais oficiais ao vivo prontos");
     }
   } catch (e) {
-    setStatus("Erro de conexão nas listas públicas. Os oficiais continuam no topo.", "err");
+    setStatus("Erro de conexão nas listas públicas. Os oficiais ao vivo continuam no topo.", "err");
   }
 }
 async function handleOpenUrl(rawUrl) {
@@ -639,14 +607,14 @@ function applyPreset(val) {
                       "Brasil + Português (abertos/públicos)");
   } else if (val === "OFFICIAL") {
     loadChannels([]);
-    setStatus("Só canais gratuitos oficiais (" + channels.length + ").", "ok");
-    showOsd("⭐ Canais gratuitos oficiais");
+    setStatus("Só canais oficiais ao vivo no app (" + channels.length + ").", "ok");
+    showOsd("⭐ Canais oficiais ao vivo no app");
   } else if (val === "YT_ONLY") {
     loadChannels([]);
     categorySelect.value = OFFICIAL_GROUP;
     searchInput.value = "";
     renderChannelList();
-    setStatus("Oficiais no topo: os marcados AO VIVO tocam aqui pelo YouTube oficial.", "ok");
+    setStatus("Oficiais ao vivo no topo: todos tocam aqui no app pelo YouTube oficial.", "ok");
   } else if (val === "ALL_COMBO") {
     urlInput.value = PRESET_URLS.BR;
     loadMultipleLists([{ url: PRESET_URLS.BR, prefix: "Brasil" },
@@ -674,7 +642,7 @@ function handleLocalFile(file) {
       const list = parseM3UContent(text, "");
       if (list.length) {
         loadChannels(list);
-        setStatus('Lista "' + file.name + '" carregada (' + list.length + " canais + oficiais no topo).", "ok");
+        setStatus('Lista "' + file.name + '" carregada (' + list.length + " canais + oficiais ao vivo no topo).", "ok");
       } else {
         const first = text.split(/\r?\n/).map(l => l.trim()).find(l => l && !l.startsWith("#"));
         if (first) playMedia(first, file.name); else setStatus("Nenhum link válido no arquivo.", "err");
@@ -799,7 +767,7 @@ tabFav.onclick = () => {
   visibleLimit = PAGE_SIZE; renderChannelList();
 };
 btnExportList.onclick = () => {
-  const exportable = channels.filter(c => c.type !== "external");
+  const exportable = channels.slice();
   if (!exportable.length) return setStatus("Lista vazia para exportar.", "err");
   const lines = ["#EXTM3U"];
   exportable.forEach(ch => {
@@ -810,12 +778,12 @@ btnExportList.onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "audio/x-mpegurl" }));
   a.download = "lista-tv-cmtech.m3u"; a.click();
-  setStatus("Lista exportada (atalhos de site oficial não vão no .m3u).", "ok");
+  setStatus("Lista exportada.", "ok");
 };
 btnClearList.onclick = () => {
   loadChannels([]);
   try { localStorage.removeItem("tv_cmtech_channels"); } catch (e) {}
-  setStatus("Listas públicas limpas. Os canais gratuitos oficiais continuam no topo.", "ok");
+  setStatus("Listas públicas limpas. Os canais oficiais ao vivo continuam no topo.", "ok");
 };
 document.addEventListener("keydown", e => {
   const tag = document.activeElement && document.activeElement.tagName;
@@ -860,6 +828,19 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 
 /* ---------- Início ---------- */
 (function initPlayer() {
+  /* Remove favoritos antigos de atalhos externos (Globoplay, Pluto etc.):
+     agora só ficam canais que tocam dentro do app. */
+  const removedShortcuts = [
+    "https://globoplay.globo.com/", "https://g1.globo.com/",
+    "https://www.youtube.com/@sbtnews", "https://www.camara.leg.br/tv",
+    "https://redetv.uol.com.br", "https://pluto.tv/br", "https://maissbt.com",
+    "https://bandplay.com", "https://recordplus.com", "https://play.ebc.com.br",
+    "https://cultura.uol.com.br/aovivo",
+    "https://www.samsung.com/pt/tvs/smart-tv/samsung-tv-plus/"
+  ];
+  let purged = false;
+  removedShortcuts.forEach(u => { if (favorites.delete(u)) purged = true; });
+  if (purged) saveFavorites();
   favCountEl.textContent = favorites.size;
   restoreFavorites();
   let restored = [];
@@ -868,11 +849,11 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     if (lastPreset && [...presetSelect.options].some(o => o.value === lastPreset))
       presetSelect.value = lastPreset;
     const saved = JSON.parse(localStorage.getItem("tv_cmtech_channels") || "[]");
-    if (Array.isArray(saved)) restored = saved.filter(c => c && c.url && !c.official);
+    if (Array.isArray(saved)) restored = saved.filter(c => c && c.url && !c.official && c.type !== "external");
   } catch (e) {}
   if (restored.length) {
     loadChannels(restored);
-    setStatus("Sessão restaurada (" + channels.length + " canais, oficiais no topo). Clique em um canal.", "ok");
+    setStatus("Sessão restaurada (" + channels.length + " canais, oficiais ao vivo no topo). Clique em um canal.", "ok");
     showOsd("Pronto (" + channels.length + " canais) — selecione um canal");
   } else {
     applyPreset(presetSelect.value || "COMBO");
